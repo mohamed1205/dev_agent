@@ -218,3 +218,14 @@ def test_any_backfill_never_waits_for_files(day, which):
     for key in (["from_date", "to_date"] if which == "both" else [which]):
         params[key] = day.isoformat()
     assert _is_scheduled_run(params=params) is False
+
+
+# ---------------------------------------------------------------------- poke interval and start date
+# Not in the spec: the builder's choices, pinned so any change to them is deliberate.
+@pytest.mark.parametrize("wait_id", WAITS)
+def test_each_wait_checks_for_its_file_every_five_minutes(dag, wait_id):
+    assert task(dag, wait_id).poke_interval == 5 * 60
+
+
+def test_the_dag_starts_on_2026_11_28_utc(dag):
+    assert dag.start_date == datetime.datetime(2026, 11, 28, tzinfo=datetime.timezone.utc)
