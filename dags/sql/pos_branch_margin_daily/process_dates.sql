@@ -47,11 +47,15 @@ WHILE d <= last_date DO
   SET day_nodash = FORMAT_DATE('%Y%m%d', d);
   SET folder_uri = CONCAT('gs://atlantean-land-415108-dev-data/retail/', folder, '/');
 
-  -- 1. Raw layer: replace the date's partition with the folder's files, as they arrive.
+  -- 1. Raw layer: replace the date's partition with the folder's files, as they arrive. Each load names
+  -- the table's columns, so BigQuery never infers a type (a date-looking text column stays STRING).
   -- POS files of all three branches are required (a _resend file is picked up too); a missing one fails the date.
   EXECUTE IMMEDIATE FORMAT("""
     LOAD DATA INTO `atlantean-land-415108.raw_pos.pos_transactions`
     OVERWRITE PARTITIONS (_PARTITIONTIME = TIMESTAMP '%s')
+      (transaction_id STRING, branch_code STRING, transaction_date STRING, transaction_time STRING,
+       transaction_type STRING, product_sku STRING, quantity STRING, unit_price STRING, amount STRING,
+       currency STRING, payment_method STRING, customer_phone STRING, cashier_id STRING)
     FROM FILES (
       format = 'CSV',
       skip_leading_rows = 1,
@@ -64,6 +68,7 @@ WHILE d <= last_date DO
   EXECUTE IMMEDIATE FORMAT("""
     LOAD DATA INTO `atlantean-land-415108.raw_pos.products`
     OVERWRITE PARTITIONS (_PARTITIONTIME = TIMESTAMP '%s')
+      (sku STRING, name STRING, category STRING, unit_cost_sar NUMERIC, list_price_sar NUMERIC)
     FROM FILES (
       format = 'JSON',
       uris = ['gs://atlantean-land-415108-dev-data/retail/%s/products_%s.jsonl']
@@ -74,6 +79,8 @@ WHILE d <= last_date DO
     EXECUTE IMMEDIATE FORMAT("""
       LOAD DATA INTO `atlantean-land-415108.raw_pos.promotions`
       OVERWRITE PARTITIONS (_PARTITIONTIME = TIMESTAMP '%s')
+          (promo_id STRING, product_sku STRING, branch_code STRING, start_date STRING, end_date STRING,
+           discount_pct STRING)
       FROM FILES (
         format = 'CSV',
         skip_leading_rows = 1,
@@ -91,6 +98,7 @@ WHILE d <= last_date DO
     EXECUTE IMMEDIATE FORMAT("""
       LOAD DATA INTO `atlantean-land-415108.raw_pos.inventory`
       OVERWRITE PARTITIONS (_PARTITIONTIME = TIMESTAMP '%s')
+          (branch_code STRING, snapshot_date STRING, product_sku STRING, on_hand_qty STRING)
       FROM FILES (
         format = 'CSV',
         skip_leading_rows = 1,
