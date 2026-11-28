@@ -1,0 +1,41 @@
+id: 63c52728
+kind: quality_gap
+group: dataplex-dev
+created_at: "2026-11-28T00:00:00Z"
+summary: No Dataplex quality check covers rule pos-transaction-id-unique on atlantean-land-415108.stg_pos.pos_transactions.transaction_id; propose a uniqueness scan
+subject:
+  rule: pos-transaction-id-unique
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.stg_pos.pos_transactions
+  tools: [dataplex-dev, bigquery-dev]
+evidence:
+  - check: .agent-tmp/governance/raw/instances/dataplex-dev/quality.json (detect step)
+    result: No data quality scans and no checks in the project (scans [], checks []). Nothing in the catalog checks transaction_id on this table.
+  - check: governance/rules/rules.yaml, rule pos-transaction-id-unique
+    result: Active rule, kind unique, parameters.key [transaction_id], applies to atlantean-land-415108.stg_pos.pos_transactions.transaction_id (staging).
+  - check: governance/rules/pipelines/pos-branch-margin-daily.yaml
+    result: The rule is met from the code. The staging MERGE (dags/sql/pos_branch_margin_daily/process_dates.sql lines 217 and 221) keeps one row per transaction_id.
+  - check: dags/pos_branch_margin_daily.py:139-141
+    result: The DAG's BigQueryCheckOperator check_transaction_id_unique already compares COUNT(*) with COUNT(DISTINCT transaction_id), but it runs after the gold write and the S3 copies run with ALL_DONE, so it's a backstop inside the pipeline. A Dataplex scan would put the result in the catalog, where the governance run reads it as data evidence for the rule.
+risk:
+  level: low
+  why: >-
+    The code guarantees the rule, and the DAG checks it after each run. What's missing is catalog-side evidence:
+    no Dataplex result shows whether the data in the table meets the rule, so a load outside the DAG (a manual
+    backfill or an ad-hoc INSERT) that breaks uniqueness would go unseen by the catalog.
+proposal: investigate
+remediation:
+  summary: >-
+    Create a Dataplex data quality scan on atlantean-land-415108.stg_pos.pos_transactions from the rule file
+    governance/quality/dataplex-dev/atlantean-land-415108.stg_pos.pos_transactions.yaml (one rule:
+    uniquenessExpectation on transaction_id, dimension UNIQUENESS), scheduled after the pipeline's 02:30 UTC run.
+  manual_steps:
+    - "Check that no scan already covers the table (the detect step found none): gcloud dataplex datascans list --project=atlantean-land-415108 --location=us-central1"
+    - "Create the scan: gcloud dataplex datascans create data-quality stg-pos-pos-transactions-dq --project=atlantean-land-415108 --location=us-central1 --data-source-resource=\"//bigquery.googleapis.com/projects/atlantean-land-415108/datasets/stg_pos/tables/pos_transactions\" --data-quality-spec-file=governance/quality/dataplex-dev/atlantean-land-415108.stg_pos.pos_transactions.yaml --schedule=\"30 4 * * *\""
+    - "The schedule (04:30 UTC) is two hours after the DAG pos_branch_margin_daily starts (\"30 2 * * *\", UTC, in pipelines/pos-branch-margin-daily/pipeline.yaml). Move it if the DAG usually takes longer."
+    - "The datasets are in the US multi-region (.platform-agents/tools.yaml) and the Dataplex instance's scan location is us-central1. If gcloud rejects the location for this table, use the location the console offers for it."
+    - "Decide whether to add postScanActions (export of results, notifications); the proposed file has none on purpose."
+    - "Once the scan has run, the next governance run reads its result and no longer reports this gap."
+  next_step: A person with rights to create Dataplex scans runs the steps above after this PR merges.
+alternatives:
+  - "Rely on the DAG's own check_transaction_id_unique task only, and close this PR without merging; the gap is then not raised again for prs.refused_ignore_days (or for good with the agent-ignore label)."

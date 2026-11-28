@@ -1,0 +1,9 @@
+# Proposed Dataplex data quality spec for atlantean-land-415108.stg_pos.pos_transactions, from the business
+# rules in governance/rules/rules.yaml. A person creates the scan from it (see governance/findings/dataplex-dev/63c52728.yaml);
+# the agent never does. No postScanActions: exports and notifications are for a person to decide.
+rules:
+  - name: rule-pos-transaction-id-unique
+    description: "transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging, gold"
+    column: transaction_id
+    dimension: UNIQUENESS
+    uniquenessExpectation: {}
