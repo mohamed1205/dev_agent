@@ -1,0 +1,39 @@
+id: f6f66fa0
+kind: quality_gap
+group: dataplex-dev
+created_at: "2026-11-28T00:00:00Z"
+summary: Rule pos-transaction-id-unique is mapped to atlantean-land-415108.sales.daily_branch_margin.transaction_count, but a uniqueness check there wouldn't test the rule; no rule file proposed, please clarify
+subject:
+  rule: pos-transaction-id-unique
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.sales.daily_branch_margin
+  tools: [dataplex-dev, bigquery-dev]
+evidence:
+  - check: .agent-tmp/governance/raw/instances/dataplex-dev/quality.json (detect step)
+    result: No data quality scans and no checks in the project (scans [], checks []).
+  - check: governance/rules/rules.yaml, rule pos-transaction-id-unique
+    result: 'Kind unique, key [transaction_id]. Its applies_to lists sales.daily_branch_margin.transaction_count (gold) because the rule''s text says "Applies to: staging, gold".'
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:397 and 414
+    result: transaction_count is sale_count + refund_count for one branch and day, and the table has one row per sales_date and branch_code. It's a count, not a transaction id.
+  - check: governance/rules/pipelines/pos-branch-margin-daily.yaml
+    result: For the gold step the rule is "preserved". day_sales reads the deduplicated staging table and the joins don't multiply rows. Uniqueness is guaranteed upstream, in stg_pos.pos_transactions.
+risk:
+  level: low
+  why: >-
+    A Dataplex uniquenessExpectation on transaction_count would require no two branch-days to have the same
+    count. That isn't what the rule says, and it would fail whenever two branches or days happen to have equal
+    counts, raising false quality issues that the governance run would map to this rule. The rule itself is
+    covered at the source of the gold numbers by the staging check proposed in finding 63c52728.
+proposal: clarify
+remediation:
+  summary: >-
+    No rule file is proposed for sales.daily_branch_margin. Covering the rule's "gold" part needs either no
+    gold check (it's inherited from the staging uniqueness, finding 63c52728) or a reconciliation check, for
+    example per sales_date and branch_code, transaction_count equals the number of distinct transaction_id in
+    stg_pos.pos_transactions. That needs a free-form SQL assertion, which only a person may write.
+  manual_steps:
+    - "Decide on this PR which of these you want: (a) the staging scan in finding 63c52728 is enough for the gold layer, or (b) a person writes a SQL assertion rule (sqlAssertion) on sales.daily_branch_margin that reconciles transaction_count with distinct transaction_id per day and branch in stg_pos.pos_transactions, and adds it to a scan."
+    - "For (a), consider correcting the rule's interpretation so the gold columns aren't mapped as uniqueness targets: comment \"@claude <correction>\" on the rules PR, or change the rule's \"Applies to\" line in business_logic.md through a normal PR."
+  next_step: A person answers on this PR; the agent doesn't propose a check for this column until then.
+alternatives:
+  - "If you do want a column-level uniqueness check on transaction_count, say so on this PR, but it would fail on equal counts and wouldn't detect a transaction counted twice."

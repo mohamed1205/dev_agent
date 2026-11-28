@@ -1,0 +1,38 @@
+id: 1408d515
+kind: quality_gap
+group: dataplex-dev
+created_at: "2026-11-28T00:00:00Z"
+summary: Rule pos-transaction-id-unique is mapped to atlantean-land-415108.sales.daily_branch_margin.revenue_sar, but a uniqueness check there wouldn't test the rule; no rule file proposed, please clarify
+subject:
+  rule: pos-transaction-id-unique
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.sales.daily_branch_margin
+  tools: [dataplex-dev, bigquery-dev]
+evidence:
+  - check: .agent-tmp/governance/raw/instances/dataplex-dev/quality.json (detect step)
+    result: No data quality scans and no checks in the project (scans [], checks []).
+  - check: governance/rules/rules.yaml, rule pos-transaction-id-unique
+    result: 'Kind unique, key [transaction_id]. Its applies_to lists sales.daily_branch_margin.revenue_sar (gold) because the rule''s text says "Applies to: staging, gold" (a transaction counted twice would inflate revenue).'
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:380 and 414
+    result: revenue_sar is IFNULL(SUM(amount), 0) for one branch and day, and the table has one row per sales_date and branch_code. It's a total, not an identifier.
+  - check: governance/rules/pipelines/pos-branch-margin-daily.yaml
+    result: For the gold step the rule is "preserved". day_sales reads the deduplicated staging table and the joins don't multiply rows. Uniqueness is guaranteed upstream, in stg_pos.pos_transactions.
+risk:
+  level: low
+  why: >-
+    A Dataplex uniquenessExpectation on revenue_sar would require no two branch-days to have the same revenue
+    (for example, two branches with no sales both at 0). That isn't what the rule says, and it would raise false
+    quality issues mapped to this rule. Revenue's protection against double counting comes from the staging
+    uniqueness proposed in finding 63c52728.
+proposal: clarify
+remediation:
+  summary: >-
+    No rule file is proposed for sales.daily_branch_margin. Checking that revenue_sar doesn't count a transaction
+    twice needs a reconciliation, for example per sales_date and branch_code, revenue_sar equals SUM(amount) over
+    distinct transaction_id in stg_pos.pos_transactions. That's a free-form SQL assertion, which only a person may write.
+  manual_steps:
+    - "Decide on this PR which of these you want: (a) the staging scan in finding 63c52728 is enough for the gold layer, or (b) a person writes a SQL assertion rule (sqlAssertion) on sales.daily_branch_margin that reconciles revenue_sar with staging per day and branch, and adds it to a scan."
+    - "For (a), consider correcting the rule's interpretation so the gold columns aren't mapped as uniqueness targets: comment \"@claude <correction>\" on the rules PR, or change the rule's \"Applies to\" line in business_logic.md through a normal PR."
+  next_step: A person answers on this PR; the agent doesn't propose a check for this column until then.
+alternatives:
+  - "If you do want a column-level uniqueness check on revenue_sar, say so on this PR, but it would fail on equal totals (such as zero-sales days) and wouldn't detect a transaction counted twice."
