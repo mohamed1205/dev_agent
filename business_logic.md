@@ -27,3 +27,5 @@ Layers: raw (raw_pos), staging (stg_pos), gold (sales), plus the exports to AWS.
 - sales.daily_branch_margin has one row per branch and day for RUH, JED and DMM. Applies to: gold, export
 - A missing inventory file is never treated as zero stock. Applies to: gold, export
 - Customer phone numbers never reach the gold tables or the AWS exports. Applies to: gold, export
+- Customer phone numbers never reach the staging layer: stg_pos keeps only a SHA-256 customer_key, never the phone itself. Applies to: staging
+  - Example: +966571289682 in raw_pos becomes a 64-character hex customer_key in stg_pos.pos_transactions
