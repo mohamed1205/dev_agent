@@ -1,0 +1,262 @@
+id: pos-branch-margin-daily
+title: Daily branch margin and stock cover
+description: >-
+  Loads each day's POS, product, promotion and inventory files from retail/<date>/ into raw_pos, keeps clean
+  sales (one row per transaction) and stock in stg_pos, and builds product history (SCD type 2), daily revenue,
+  cost and gross margin per branch, and stock cover alerts in sales. Copies the margin to S3 for Finance HQ and
+  the alerts for Operations. Each run processes every date after the watermark, oldest first, and moves the
+  watermark after each date succeeds; a manual run with from_date/to_date reprocesses a range.
+owner: data-platform
+request: https://github.com/mohamed1205/dev_agent/issues/43
+created_at: "2026-11-28T15:36:14Z"
+orchestrator: composer-dev
+schedule: "30 2 * * *"
+timezone: UTC
+sources:
+  - instance: gcs-dev
+    object: gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv
+    format: csv
+    notes: >-
+      Required, one per branch (ruh, jed, dmm) per retail/<YYYY-MM-DD>/ folder, pos_<branch>_<YYYYMMDD>.csv, with a
+      header row; a re-sent file (..._resend.csv) is loaded too and merged on transaction_id. Comma-delimited,
+      UTF-8. Holds customer_phone (personal data).
+  - instance: gcs-dev
+    object: gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl
+    format: json
+    notes: Required. Newline-delimited JSON, a full snapshot of all products each day, exactly five fields.
+  - instance: gcs-dev
+    object: gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv
+    format: csv
+    notes: Optional. Promotions active that day, header row; start_date and end_date inclusive.
+  - instance: gcs-dev
+    object: gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv
+    format: csv
+    notes: Optional per branch. End-of-day stock, header row. A missing file means no stock alerts for that branch that day.
+targets:
+  - instance: bigquery-dev
+    object: atlantean-land-415108.raw_pos.pos_transactions
+    write_mode: append
+    partition_by: _PARTITIONDATE
+    notes: Files as they arrive, every column STRING; each date's partition is replaced on a rerun.
+  - instance: bigquery-dev
+    object: atlantean-land-415108.raw_pos.products
+    write_mode: append
+    partition_by: _PARTITIONDATE
+    notes: Each date's partition is replaced on a rerun.
+  - instance: bigquery-dev
+    object: atlantean-land-415108.raw_pos.promotions
+    write_mode: append
+    partition_by: _PARTITIONDATE
+    notes: Each date's partition is replaced on a rerun; emptied when the day has no file.
+  - instance: bigquery-dev
+    object: atlantean-land-415108.raw_pos.inventory
+    write_mode: append
+    partition_by: _PARTITIONDATE
+    notes: Each date's partition is replaced on a rerun; emptied when the day has no file.
+  - instance: bigquery-dev
+    object: atlantean-land-415108.stg_pos.pos_transactions
+    write_mode: merge
+    merge_keys: [transaction_id]
+    partition_by: transaction_date
+    notes: Clean typed sales, one row per transaction_id. Keeps customer_phone for customer service.
+  - instance: bigquery-dev
+    object: atlantean-land-415108.stg_pos.inventory
+    write_mode: merge
+    merge_keys: [snapshot_date, branch_code, product_sku]
+    partition_by: snapshot_date
+    notes: Typed stock; the folder's rows are replaced on a rerun.
+  - instance: bigquery-dev
+    object: atlantean-land-415108.stg_pos.load_watermark
+    write_mode: merge
+    merge_keys: [pipeline_id]
+    notes: Control table, the last date fully processed. Doesn't change when there is nothing new to process.
+    freshness: skip
+  - instance: bigquery-dev
+    object: atlantean-land-415108.sales.dim_product
+    write_mode: merge
+    merge_keys: [sku, valid_from]
+    notes: SCD type 2 product history, rebuilt from every raw snapshot and merged, so only changed versions are written.
+    freshness: skip
+  - instance: bigquery-dev
+    object: atlantean-land-415108.sales.daily_branch_margin
+    write_mode: merge
+    merge_keys: [sales_date, branch_code]
+    partition_by: sales_date
+    notes: Replaces the affected days' rows (the folder's day and the days of late sales).
+  - instance: bigquery-dev
+    object: atlantean-land-415108.sales.stock_cover_alerts
+    write_mode: merge
+    merge_keys: [alert_date, branch_code, product_sku]
+    partition_by: alert_date
+    notes: Replaces the folder day's rows.
+  - instance: gcs-dev
+    object: gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+    write_mode: replace
+    notes: Export staging, at the same keys as in S3 (the copy operator keeps the object path). One file per day, overwritten on a rerun.
+  - instance: gcs-dev
+    object: gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet
+    write_mode: replace
+    notes: Export staging, at the same keys as in S3. One file per day, overwritten on a rerun.
+  - instance: s3-dev
+    object: s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+    write_mode: replace
+    notes: For Finance HQ. Parquet, one file per day, overwritten on a rerun. No customer_phone.
+  - instance: s3-dev
+    object: s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet
+    write_mode: replace
+    notes: For Operations. Parquet, one file per day, overwritten on a rerun. No customer_phone.
+steps:
+  - id: is_scheduled_run
+    kind: branch
+    runs_on: composer-dev
+    inputs: []
+    outputs: []
+    notes: Reads only the run's params. False on a manual backfill (from_date/to_date), which skips the waits and never waits for files.
+  - id: wait_for_pos_ruh
+    kind: wait_for_files
+    runs_on: gcs-dev
+    inputs: ["gs://atlantean-land-415108-dev-data/retail/{{ ds }}/pos_ruh_{{ ds_nodash }}*"]
+    outputs: []
+    notes: Waits until 06:30 UTC (4 hours), then fails; the watermark stays.
+  - id: wait_for_pos_jed
+    kind: wait_for_files
+    runs_on: gcs-dev
+    inputs: ["gs://atlantean-land-415108-dev-data/retail/{{ ds }}/pos_jed_{{ ds_nodash }}*"]
+    outputs: []
+  - id: wait_for_pos_dmm
+    kind: wait_for_files
+    runs_on: gcs-dev
+    inputs: ["gs://atlantean-land-415108-dev-data/retail/{{ ds }}/pos_dmm_{{ ds_nodash }}*"]
+    outputs: []
+  - id: wait_for_products
+    kind: wait_for_files
+    runs_on: gcs-dev
+    inputs: ["gs://atlantean-land-415108-dev-data/retail/{{ ds }}/products_{{ ds_nodash }}.jsonl"]
+    outputs: []
+  - id: process_dates
+    kind: bigquery_sql
+    runs_on: bigquery-dev
+    file: dags/sql/pos_branch_margin_daily/process_dates.sql
+    inputs:
+      - gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv
+      - gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl
+      - gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv
+      - gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv
+      - atlantean-land-415108.raw_pos.pos_transactions
+      - atlantean-land-415108.raw_pos.products
+      - atlantean-land-415108.raw_pos.promotions
+      - atlantean-land-415108.raw_pos.inventory
+      - atlantean-land-415108.stg_pos.pos_transactions
+      - atlantean-land-415108.stg_pos.inventory
+      - atlantean-land-415108.stg_pos.load_watermark
+      - atlantean-land-415108.sales.dim_product
+      - atlantean-land-415108.sales.daily_branch_margin
+      - atlantean-land-415108.sales.stock_cover_alerts
+    outputs:
+      - atlantean-land-415108.raw_pos.pos_transactions
+      - atlantean-land-415108.raw_pos.products
+      - atlantean-land-415108.raw_pos.promotions
+      - atlantean-land-415108.raw_pos.inventory
+      - atlantean-land-415108.stg_pos.pos_transactions
+      - atlantean-land-415108.stg_pos.inventory
+      - atlantean-land-415108.sales.dim_product
+      - atlantean-land-415108.sales.daily_branch_margin
+      - atlantean-land-415108.sales.stock_cover_alerts
+      - gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+      - gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet
+      - atlantean-land-415108.stg_pos.load_watermark
+    notes: >-
+      One BigQuery script that loops over the dates after the watermark (or from_date..to_date), oldest first.
+      Per date: LOAD DATA into the raw partitions, typing guards (fail the date, counts only in the message),
+      merge staging, rebuild dim_product, rebuild the affected days' margin and the day's alerts, export them
+      to Parquet, then move the watermark.
+  - id: export_margin_to_s3
+    kind: transfer
+    runs_on: s3-dev
+    runs_as: aws:arn:aws:iam::897729105732:role/composer-aws
+    inputs: ["gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"]
+    outputs: ["s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"]
+    notes: GCSToS3Operator over Airflow connection aws_default (keyless, web identity federation), replace=True.
+  - id: export_stock_alerts_to_s3
+    kind: transfer
+    runs_on: s3-dev
+    runs_as: aws:arn:aws:iam::897729105732:role/composer-aws
+    inputs: ["gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"]
+    outputs: ["s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet"]
+    notes: GCSToS3Operator over Airflow connection aws_default (keyless, web identity federation), replace=True.
+  - id: check_transaction_id_unique
+    kind: check
+    runs_on: bigquery-dev
+    inputs: [atlantean-land-415108.stg_pos.pos_transactions]
+    outputs: []
+    notes: The one data quality check the request asks for. Fails the run; logs no rows.
+artifacts:
+  - pipelines/pos-branch-margin-daily/pipeline.yaml
+  - dags/pos_branch_margin_daily.py
+  - dags/sql/pos_branch_margin_daily/process_dates.sql
+manual_steps:
+  - "Before deploying: the 10 table definitions in bigquery_tables/raw_pos/, bigquery_tables/stg_pos/ and bigquery_tables/sales/ deploy with Flyway (instance flyway-dev); the CI/CD agent adds their migrations to this PR. Run them before the DAG is switched on."
+  - "Confirm in the Airflow UI (Admin > Connections) that aws_default exists and assumes arn:aws:iam::897729105732:role/composer-aws through Google web identity federation. The builder can't read Airflow connections, and the environment has no secrets backend to list."
+  - "Deploy (no deployment instance is declared in .platform-agents/tools.yaml): gcloud storage cp dags/pos_branch_margin_daily.py gs://us-east4-composer-agent-de21a1a6-bucket/dags/ and gcloud storage cp -r dags/sql/pos_branch_margin_daily gs://us-east4-composer-agent-de21a1a6-bucket/dags/sql/, then unpause the DAG (the environment pauses new DAGs at creation)."
+  - "Optional, after the first run: check that S3 holds finance/daily_branch_margin/2026-11-01/daily_branch_margin_000000000000.parquet and exports/stock_alerts/2026-11-01/stock_alerts_000000000000.parquet."
+assumptions:
+  - "Owner: data-platform, the conventions' default; the request names none."
+  - "File names use lowercase branch codes (pos_ruh_, pos_jed_, pos_dmm_, inventory_<branch>_), as the bucket listing shows; branch_code inside the files is RUH, JED or DMM (compared in upper case)."
+  - "A scheduled run waits only for the run date's folder (retail/<D-1>/). Older folders after the watermark (after a failure) are expected to be complete already; a missing required file there fails the date at once."
+  - "A LOAD DATA whose file pattern matches nothing fails with a 'Not found' error; the optional promotions and inventory loads treat that error as 'no file'. The BigQuery docs don't state the message; if it differs, a missing optional file fails the date instead (visible in the first runs)."
+  - "raw_pos.products types unit_cost_sar and list_price_sar as NUMERIC rather than STRING: the JSON carries its own types, and the docs don't say a JSON number loads into a STRING column. Every other raw column is STRING."
+  - "Typing guards fail the date (message with counts only) when a value can't be typed, the currency isn't SAR, a sale is more than 3 days late, or a sale has no product version on its date. They are how the run 'fails' as the answers ask, not data quality checks; the only check is check_transaction_id_unique."
+  - "A re-sent POS file repeats rows already sent; if a transaction_id appears twice in one folder with different values, one is kept by a fixed order (date, time, branch, SKU, quantity, amount)."
+  - "One inventory row per branch, product and day; a repeated one keeps the lowest on_hand_qty."
+  - "The inventory file's snapshot_date is its folder's date; alerts are built for snapshot_date = folder date."
+  - "Late sales rebuild their days' margin (and its export); they don't rebuild earlier days' stock alerts, which use the sales known when that day was processed."
+  - "avg_daily_units is rounded to 2 decimals (not specified); days_cover uses the unrounded value and is NULL when avg_daily_units is 0 or less, so such products only get out_of_stock alerts."
+  - "dim_product: valid_to is the day before the next version (inclusive), 9999-12-31 for the current version. It is rebuilt from every raw snapshot, so a backfill of an older date keeps the history in order."
+  - "A backfill run reprocesses from_date..to_date, moves the watermark only forwards and only without a gap, and fails at once when a required file is missing."
+  - "Exports are written to the same keys in Cloud Storage as in S3 (finance/daily_branch_margin/<date>/ and exports/stock_alerts/<date>/), not under exports_staging/pos-branch-margin-daily/ as proposed on the issue: GCSToS3Operator 9.22.0 always keeps the full Cloud Storage object path in the S3 key."
+  - "Each export is one file, <name>_000000000000.parquet: BigQuery needs a wildcard in the export URI and writes one file for a small day. The docs don't say whether a day with no rows still gets a file."
+  - "Each run re-copies every export file of this pipeline to S3 (replace=True), so rebuilt days overwrite their file. That is about two small files a day of history; if it grows too slow, limit it later."
+  - "Row provenance: every table written by SQL carries _source_uri (the source folder or snapshot file), _load_id (the Airflow run) and _loaded_at; the raw tables keep the files' columns and their partition is the folder date. Exports carry business columns only."
+context:
+  tool_versions:
+    composer-dev: composer-3-airflow-2.11.1-build.27
+    apache-airflow: 2.11.1
+    apache-airflow-providers-google: 22.6.0
+    apache-airflow-providers-amazon: 9.22.0
+    bigquery-dev: GoogleSQL (managed service, location US)
+  docs_consulted:
+    - https://docs.cloud.google.com/composer/docs/composer-versions
+    - https://docs.cloud.google.com/composer/docs/versions-packages.md.txt
+    - https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/load-statements
+    - https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/export-statements
+    - https://docs.cloud.google.com/bigquery/docs/reference/standard-sql/procedural-language
+    - https://docs.cloud.google.com/bigquery/docs/loading-data-cloud-storage-json
+    - https://docs.cloud.google.com/bigquery/docs/batch-loading-data
+    - https://airflow.apache.org/docs/apache-airflow-providers-amazon/9.22.0/_api/airflow/providers/amazon/aws/transfers/gcs_to_s3/index.html
+    - https://airflow.apache.org/docs/apache-airflow-providers-amazon/9.22.0/_modules/airflow/providers/amazon/aws/transfers/gcs_to_s3.html
+    - https://airflow.apache.org/docs/apache-airflow-providers-google/22.6.0/_api/airflow/providers/google/cloud/sensors/gcs/index.html
+    - https://airflow.apache.org/docs/apache-airflow-providers-google/22.6.0/_api/airflow/providers/google/cloud/operators/bigquery/index.html
+    - https://airflow.apache.org/docs/apache-airflow/2.11.1/howto/operator/python.html
+    - https://airflow.apache.org/docs/apache-airflow/2.11.1/core-concepts/params.html
+  checks:
+    - check: git ls-remote --heads origin "builder/pos-branch-margin-daily-*"
+      result: No branch; the id is free (no pipelines/pos-branch-margin-daily/ either).
+    - check: bq show --format=prettyjson atlantean-land-415108:raw_pos (and stg_pos, sales)
+      result: All three datasets exist, in US.
+    - check: bq ls --format=prettyjson atlantean-land-415108:raw_pos (and stg_pos, sales)
+      result: All three datasets are empty; every table is new.
+    - check: gcloud storage ls --recursive "gs://atlantean-land-415108-dev-data/retail/"
+      result: Folders 2026-11-01/ and 2026-11-02/ with pos_<ruh|jed|dmm>_<YYYYMMDD>.csv, products_<YYYYMMDD>.jsonl, promotions_<YYYYMMDD>.csv and inventory_<branch>_<YYYYMMDD>.csv; 2026-11-02/ also has pos_ruh_20261102_resend.csv and no DMM inventory file.
+    - check: gcloud storage ls "gs://atlantean-land-415108-dev-data/" and ".../exports/"
+      result: Top-level agent-test/, demo/, exports/, pos/, retail/; exports/ holds only customer_orders/. finance/ and exports/stock_alerts/ are free.
+    - check: gcloud storage buckets describe gs://atlantean-land-415108-dev-data
+      result: Location US, the same as the datasets (needed for LOAD DATA and EXPORT DATA).
+    - check: gcloud projects get-iam-policy atlantean-land-415108 (Composer service account)
+      result: dsc-poc-composer@ has roles/bigquery.admin, roles/storage.admin, roles/composer.admin, roles/composer.worker, roles/secretmanager.admin; nothing missing for this pipeline.
+    - check: aws s3api get-bucket-location --bucket pa-demo-exports-897729105732
+      result: us-east-1 (LocationConstraint null).
+    - check: aws s3 ls "s3://pa-demo-exports-897729105732/"
+      result: Only exports/ so far; finance/ doesn't exist yet (created by the first upload).
+    - check: gcloud storage objects list "gs://us-east4-composer-agent-de21a1a6-bucket/dags/"
+      result: Refused (403 for the agent identity); couldn't check for a clashing deployed DAG.
+history: []
