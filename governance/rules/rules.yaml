@@ -1,0 +1,174 @@
+# The business rules in business_logic.md, as interpreted by the governance agent. A person confirms
+# them by merging the PR; correct an interpretation with "@claude <correction>" on that PR.
+source: business_logic.md
+source_sha256: 70d18d9aa5299d7d0726777f585f97b1ae849db1988db513a53b87aab0be72d0
+rules:
+  - id: pos-transaction-id-unique
+    text: "transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging, gold"
+    kind: unique
+    applies_to:
+      - object: atlantean-land-415108.stg_pos.pos_transactions
+        column: transaction_id
+        layer: staging
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: transaction_count
+        layer: gold
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: revenue_sar
+        layer: gold
+    parameters:
+      key: [transaction_id]
+    examples:
+      - text: "RUH-20261102-0001 in pos_ruh_20261102.csv and pos_ruh_20261102_resend.csv is one sale"
+        given:
+          transaction_id: RUH-20261102-0001
+          file: pos_ruh_20261102.csv and pos_ruh_20261102_resend.csv
+        outcome: kept
+    status: active
+    question: >-
+      The example has two input rows (one per file) and expects one sale. I recorded it as "kept", meaning the
+      transaction reaches stg_pos.pos_transactions exactly once (the rule is uniqueness), and the gold margin
+      counts it once. If you expected something else, such as the run failing on a repeat, say so on the PR.
+
+  - id: sale-cost-product-version-on-date
+    text: "A sale's cost uses the product version valid on its transaction_date. Applies to: gold"
+    kind: custom
+    applies_to:
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: cost_sar
+        layer: gold
+      - object: atlantean-land-415108.sales.dim_product
+        column: unit_cost_sar
+        layer: gold
+    parameters:
+      join: "stg_pos.pos_transactions.product_sku = sales.dim_product.sku AND transaction_date BETWEEN valid_from AND valid_to"
+    examples:
+      - text: "2 units of a product whose cost was 60.00 on 1 Nov and 62.50 from 2 Nov, sold on 1 Nov, cost 120.00"
+        given:
+          quantity: "2"
+          unit_cost_sar: 60.00 on 1 Nov and 62.50 from 2 Nov
+          transaction_date: 1 Nov
+        outcome:
+          cost_sar: "120.00"
+    status: active
+
+  - id: late-sales-rebuild-own-day
+    text: "Sales that arrive late (up to 3 days) are added to their own day, and that day's margin is rebuilt. Applies to: gold"
+    kind: custom
+    applies_to:
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: sales_date
+        layer: gold
+    parameters:
+      late_days_max: 3
+    examples:
+      - text: "a 1 Nov sale found in the 2 Nov files changes the 1 Nov margin, not the 2 Nov margin"
+        given:
+          transaction_date: 1 Nov
+          folder_date: 2 Nov
+        outcome:
+          sales_date: 1 Nov
+    status: active
+
+  - id: gross-margin-net-of-refunds
+    text: "Refunds reduce revenue and cost: gross_margin_sar = revenue_sar - cost_sar. Applies to: gold"
+    kind: custom
+    applies_to:
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: gross_margin_sar
+        layer: gold
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: revenue_sar
+        layer: gold
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: cost_sar
+        layer: gold
+    parameters:
+      formula: gross_margin_sar = revenue_sar - cost_sar
+      refunds: a REFUND transaction lowers revenue_sar and cost_sar
+    status: active
+
+  - id: dim-product-one-current-version
+    text: "sales.dim_product has exactly one current version per sku, and a new version only when a value changes. Applies to: gold"
+    kind: custom
+    applies_to:
+      - object: atlantean-land-415108.sales.dim_product
+        column: is_current
+        layer: gold
+      - object: atlantean-land-415108.sales.dim_product
+        column: sku
+        layer: gold
+    parameters:
+      current_per_key: 1
+      key: [sku]
+      versioned_columns: [name, category, unit_cost_sar, list_price_sar]
+    status: active
+
+  - id: daily-branch-margin-row-per-branch-day
+    text: "sales.daily_branch_margin has one row per branch and day for RUH, JED and DMM. Applies to: gold, export"
+    kind: custom
+    applies_to:
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: branch_code
+        layer: gold
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        column: sales_date
+        layer: gold
+      - object: gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+      - object: s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+    parameters:
+      key: [sales_date, branch_code]
+      branches: [RUH, JED, DMM]
+    status: active
+
+  - id: missing-inventory-not-zero-stock
+    text: "A missing inventory file is never treated as zero stock. Applies to: gold, export"
+    kind: custom
+    applies_to:
+      - object: atlantean-land-415108.sales.stock_cover_alerts
+        column: on_hand_qty
+        layer: gold
+      - object: gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet
+      - object: s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet
+    status: active
+
+  - id: customer-phone-not-in-gold-or-exports
+    text: "Customer phone numbers never reach the gold tables or the AWS exports. Applies to: gold, export"
+    kind: must_not_reach
+    applies_to:
+      - object: atlantean-land-415108.sales.*
+        column: customer_phone
+        layer: gold
+      - object: gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+        column: customer_phone
+      - object: gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet
+        column: customer_phone
+      - object: s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+        column: customer_phone
+      - object: s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet
+        column: customer_phone
+    parameters:
+      classes: [PHONE_NUMBER]
+    status: active
+
+  - id: customer-phone-not-in-staging
+    text: "Customer phone numbers never reach the staging layer: stg_pos keeps only a SHA-256 customer_key, never the phone itself. Applies to: staging"
+    kind: must_not_reach
+    applies_to:
+      - object: atlantean-land-415108.stg_pos.*
+        column: customer_phone
+        layer: staging
+      - object: atlantean-land-415108.stg_pos.pos_transactions
+        column: customer_key
+        layer: staging
+    parameters:
+      classes: [PHONE_NUMBER]
+      replacement: "customer_key: SHA-256 of the phone number, 64 hex characters"
+    status: active
+    question: >-
+      The rule's Example line uses a value in phone-number format. The governance agent never copies contact
+      details, even ones that may be made up, so that example isn't recorded here and the CI/CD agent gets no
+      test case from it. To get one, change the example in business_logic.md to an obviously fictitious
+      placeholder (for example, a number from a reserved fictional range) with the 64-character hex it must become.
+      Also: should the phone be normalised (trimmed, one format such as E.164) before hashing? Otherwise the same
+      phone written two ways gives two different customer_keys.

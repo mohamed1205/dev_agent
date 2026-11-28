@@ -1,0 +1,2191 @@
+{
+  "columns": [],
+  "edges": [
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.sales.daily_branch_margin",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.sales.stock_cover_alerts",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.load_watermark",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "s3-dev",
+      "source": "spec",
+      "step": "export_stock_alerts_to_s3",
+      "to": "s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "s3-dev",
+      "source": "spec",
+      "step": "export_margin_to_s3",
+      "to": "s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.products"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.raw_pos.promotions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.daily_branch_margin"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.dim_product"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.inventory"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.load_watermark"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "atlantean-land-415108.stg_pos.pos_transactions"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet"
+    },
+    {
+      "from": "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv",
+      "orchestrator": "composer-dev",
+      "pipeline": "pos-branch-margin-daily",
+      "runs_on": "bigquery-dev",
+      "source": "spec",
+      "step": "process_dates",
+      "to": "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet"
+    }
+  ],
+  "objects": {
+    "atlantean-land-415108.raw_pos.inventory": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "branch_code",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "snapshot_date",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "product_sku",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "on_hand_qty",
+          "not_null": false,
+          "type": "STRING"
+        }
+      ],
+      "container": "atlantean-land-415108.raw_pos",
+      "instance": "bigquery-dev",
+      "layer": "raw",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.raw_pos.pos_transactions": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "transaction_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "branch_code",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "transaction_date",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "transaction_time",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "transaction_type",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "product_sku",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "quantity",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "unit_price",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "amount",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "currency",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "payment_method",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "customer_phone",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "cashier_id",
+          "not_null": false,
+          "type": "STRING"
+        }
+      ],
+      "container": "atlantean-land-415108.raw_pos",
+      "instance": "bigquery-dev",
+      "layer": "raw",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.raw_pos.products": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "sku",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "category",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "unit_cost_sar",
+          "not_null": false,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "list_price_sar",
+          "not_null": false,
+          "type": "NUMERIC"
+        }
+      ],
+      "container": "atlantean-land-415108.raw_pos",
+      "instance": "bigquery-dev",
+      "layer": "raw",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.raw_pos.promotions": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "promo_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "product_sku",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "branch_code",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "start_date",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "end_date",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "discount_pct",
+          "not_null": false,
+          "type": "STRING"
+        }
+      ],
+      "container": "atlantean-land-415108.raw_pos",
+      "instance": "bigquery-dev",
+      "layer": "raw",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.sales.daily_branch_margin": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "sales_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "branch_code",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "revenue_sar",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "cost_sar",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "gross_margin_sar",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "margin_pct",
+          "not_null": false,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "promo_revenue_sar",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "transaction_count",
+          "not_null": true,
+          "type": "INT64"
+        },
+        {
+          "name": "sale_count",
+          "not_null": true,
+          "type": "INT64"
+        },
+        {
+          "name": "refund_count",
+          "not_null": true,
+          "type": "INT64"
+        },
+        {
+          "name": "_source_uri",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_load_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_loaded_at",
+          "not_null": false,
+          "type": "TIMESTAMP"
+        }
+      ],
+      "container": "atlantean-land-415108.sales",
+      "instance": "bigquery-dev",
+      "layer": "gold",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.sales.dim_product": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "sku",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "name",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "category",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "unit_cost_sar",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "list_price_sar",
+          "not_null": false,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "valid_from",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "valid_to",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "is_current",
+          "not_null": true,
+          "type": "BOOL"
+        },
+        {
+          "name": "_source_uri",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_load_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_loaded_at",
+          "not_null": false,
+          "type": "TIMESTAMP"
+        }
+      ],
+      "container": "atlantean-land-415108.sales",
+      "instance": "bigquery-dev",
+      "layer": "gold",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.sales.stock_cover_alerts": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "alert_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "branch_code",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "product_sku",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "on_hand_qty",
+          "not_null": true,
+          "type": "INT64"
+        },
+        {
+          "name": "avg_daily_units",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "days_cover",
+          "not_null": false,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "reason",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "_source_uri",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_load_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_loaded_at",
+          "not_null": false,
+          "type": "TIMESTAMP"
+        }
+      ],
+      "container": "atlantean-land-415108.sales",
+      "instance": "bigquery-dev",
+      "layer": "gold",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.stg_pos.inventory": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "snapshot_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "branch_code",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "product_sku",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "on_hand_qty",
+          "not_null": true,
+          "type": "INT64"
+        },
+        {
+          "name": "folder_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "_source_uri",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_load_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_loaded_at",
+          "not_null": false,
+          "type": "TIMESTAMP"
+        }
+      ],
+      "container": "atlantean-land-415108.stg_pos",
+      "instance": "bigquery-dev",
+      "layer": "staging",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.stg_pos.load_watermark": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "pipeline_id",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "last_processed_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "_source_uri",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_load_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_loaded_at",
+          "not_null": false,
+          "type": "TIMESTAMP"
+        }
+      ],
+      "container": "atlantean-land-415108.stg_pos",
+      "instance": "bigquery-dev",
+      "layer": "staging",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "atlantean-land-415108.stg_pos.pos_transactions": {
+      "account": "atlantean-land-415108",
+      "columns": [
+        {
+          "name": "transaction_id",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "branch_code",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "transaction_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "transaction_time",
+          "not_null": false,
+          "type": "TIME"
+        },
+        {
+          "name": "transaction_type",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "product_sku",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "quantity",
+          "not_null": true,
+          "type": "INT64"
+        },
+        {
+          "name": "unit_price",
+          "not_null": false,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "amount",
+          "not_null": true,
+          "type": "NUMERIC"
+        },
+        {
+          "name": "currency",
+          "not_null": true,
+          "type": "STRING"
+        },
+        {
+          "name": "payment_method",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "customer_phone",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "cashier_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "folder_date",
+          "not_null": true,
+          "type": "DATE"
+        },
+        {
+          "name": "_source_uri",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_load_id",
+          "not_null": false,
+          "type": "STRING"
+        },
+        {
+          "name": "_loaded_at",
+          "not_null": false,
+          "type": "TIMESTAMP"
+        }
+      ],
+      "container": "atlantean-land-415108.stg_pos",
+      "instance": "bigquery-dev",
+      "layer": "staging",
+      "platform": "gcp",
+      "tool": "bigquery"
+    },
+    "gs://atlantean-land-415108-dev-data/exports/stock_alerts/*/stock_alerts_*.parquet": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/finance/daily_branch_margin/*/daily_branch_margin_*.parquet": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/inventory_*.csv": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/pos_*.csv": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/pos_dmm_**": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/pos_jed_**": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/pos_ruh_**": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/products_*.jsonl": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "gs://atlantean-land-415108-dev-data/retail/*/promotions_*.csv": {
+      "account": null,
+      "container": "gs://atlantean-land-415108-dev-data",
+      "instance": "gcs-dev",
+      "layer": "source",
+      "platform": "gcp",
+      "tool": "gcs"
+    },
+    "s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet": {
+      "account": null,
+      "container": "s3://pa-demo-exports-897729105732",
+      "instance": "s3-dev",
+      "layer": "source",
+      "platform": "aws",
+      "tool": "s3"
+    },
+    "s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet": {
+      "account": null,
+      "container": "s3://pa-demo-exports-897729105732",
+      "instance": "s3-dev",
+      "layer": "source",
+      "platform": "aws",
+      "tool": "s3"
+    }
+  },
+  "provenance_columns": [
+    "_source_uri",
+    "_load_id",
+    "_loaded_at"
+  ],
+  "unresolved": []
+}
