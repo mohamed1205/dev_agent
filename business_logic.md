@@ -28,3 +28,19 @@ applies to raw_pos unless it says so.
 - Customer phone numbers never reach the AWS export for Finance HQ. Applies to: export
 - sales.daily_branch_sales has one row per branch and day, and is refreshed every day by 04:00 UTC. Applies to: gold
 - In Finance HQ's AWS copy (finance_hq.daily_branch_sales), branch_code is one of RUH, JED, DMM, revenue_sar is never null, and there is one row per branch and day. Applies to: export
+
+## Retail margin and stock (Finance and Operations)
+
+Layers: raw (raw_pos), staging (stg_pos), gold (sales), plus the exports to AWS. Raw keeps the files as they arrive.
+
+- transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging, gold
+  - Example: RUH-20261102-0001 in pos_ruh_20261102.csv and pos_ruh_20261102_resend.csv is one sale
+- A sale's cost uses the product version valid on its transaction_date. Applies to: gold
+  - Example: 2 units of a product whose cost was 60.00 on 1 Nov and 62.50 from 2 Nov, sold on 1 Nov, cost 120.00
+- Sales that arrive late (up to 3 days) are added to their own day, and that day's margin is rebuilt. Applies to: gold
+  - Example: a 1 Nov sale found in the 2 Nov files changes the 1 Nov margin, not the 2 Nov margin
+- Refunds reduce revenue and cost: gross_margin_sar = revenue_sar - cost_sar. Applies to: gold
+- sales.dim_product has exactly one current version per sku, and a new version only when a value changes. Applies to: gold
+- sales.daily_branch_margin has one row per branch and day for RUH, JED and DMM. Applies to: gold, export
+- A missing inventory file is never treated as zero stock. Applies to: gold, export
+- Customer phone numbers never reach staging, gold or AWS; staging holds only a SHA-256 customer_key. Applies to: staging, gold, export

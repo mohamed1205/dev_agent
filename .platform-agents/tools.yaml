@@ -31,7 +31,7 @@ instances:
     account: atlantean-land-415108 # GCP project ID
     params:
       location: US # where the datasets live. Jobs must run in the same location.
-      datasets: [dev_raw, raw_pos, sales] # the datasets pipelines may read from or write to (a list). The pipeline checks reject code that names any other dataset.
+      datasets: [dev_raw, raw_pos, stg_pos, sales] # the datasets pipelines may read from or write to (a list). The pipeline checks reject code that names any other dataset.
   - name: gcs-dev
     tool: gcs
     enabled: true
