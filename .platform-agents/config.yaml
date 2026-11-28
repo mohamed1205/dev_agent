@@ -10,7 +10,9 @@ host: github
 
 # platform-agents-agent environment) holds its API key.
 model:
-  provider: anthropic
+  provider: anthropic-subscription
+  plan: pro
+  token_created: 2026-11-28
 # The branch PRs go to.
 default_branch: main
 # Per-agent overrides of the product's defaults. Leave a setting out to keep the default.
