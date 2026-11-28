@@ -14,6 +14,9 @@ import pytest
 from airflow.models import DagBag
 from hypothesis import given, strategies as st
 
+import pos_branch_margin_daily as module  # dags/ is on the Python path
+from pos_branch_margin_daily import _is_scheduled_run
+
 DAG_ID = "pos_branch_margin_daily"
 WAITS = ["wait_for_pos_ruh", "wait_for_pos_jed", "wait_for_pos_dmm", "wait_for_products"]
 AFTER_PROCESS = ["export_margin_to_s3", "export_stock_alerts_to_s3", "check_transaction_id_unique"]
@@ -28,7 +31,11 @@ S3_BUCKET = "pa-demo-exports-897729105732"
 def dag():
     bag = DagBag(dag_folder="dags", include_examples=False)  # composer-dev's repo_path; tests run from the repo root
     assert not bag.import_errors, bag.import_errors
-    return bag.dags[DAG_ID]
+    assert DAG_ID in bag.dags
+    # The DAG under test is the one the imported module builds, so the checks' mutation run, which maps a test
+    # to the modules it imports, sees these assertions as tests of dags/pos_branch_margin_daily.py.
+    assert module.dag.dag_id == DAG_ID
+    return module.dag
 
 
 def task(dag, task_id):
@@ -182,9 +189,6 @@ def test_the_check_tests_transaction_id_unique_in_staging(dag):
 
 
 # ------------------------------------------------------------------------------------------ _is_scheduled_run
-from pos_branch_margin_daily import _is_scheduled_run  # noqa: E402  (dags/ is on the Python path)
-
-
 def test_a_scheduled_run_waits_for_files():
     assert _is_scheduled_run(params={"from_date": None, "to_date": None}) is True
 
