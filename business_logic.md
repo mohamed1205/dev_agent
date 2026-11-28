@@ -26,4 +26,4 @@ Layers: raw (raw_pos), staging (stg_pos), gold (sales), plus the exports to AWS.
 - sales.dim_product has exactly one current version per sku, and a new version only when a value changes. Applies to: gold
 - sales.daily_branch_margin has one row per branch and day for RUH, JED and DMM. Applies to: gold, export
 - A missing inventory file is never treated as zero stock. Applies to: gold, export
-- Customer phone numbers never reach staging, gold or AWS; staging holds only a SHA-256 customer_key. Applies to: staging, gold, export
+- Customer phone numbers never reach the gold tables or the AWS exports. Applies to: gold, export
