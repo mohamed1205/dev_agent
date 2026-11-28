@@ -14,6 +14,10 @@ name: platform-agents-governance
 #   rebuild: no Claude. Regenerates lineage, the weak-points report and baselines, as one PR.
 # Every job runs the platform-agents image at the version in the PA_VERSION variable.
 
+# A single-task run is titled "<task> (one task)": it collects only what that task reads, so the rebuild
+# skips it and the dashboards' fetch takes the latest full run instead.
+run-name: "${{ inputs.task && format('platform-agents-governance: {0} (one task)', inputs.task) || 'platform-agents-governance' }}"
+
 on:
   schedule:
     - cron: "17 5 * * *"  # daily, early morning UTC
@@ -125,7 +129,7 @@ jobs:
   rebuild:
     name: rebuild (no Claude)
     needs: detect
-    if: ${{ !cancelled() && needs.detect.result == 'success' }}
+    if: ${{ !cancelled() && needs.detect.result == 'success' && !inputs.task }}
     runs-on: ${{ fromJSON(vars.PA_RUNS_ON || '"ubuntu-latest"') }}
     environment: platform-agents-agent
     timeout-minutes: 15
