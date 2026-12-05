@@ -1,11 +1,19 @@
 # Whether pos-branch-margin-daily meets each business rule, from its code, DDL and live schema (never its data).
 pipeline: pos-branch-margin-daily
 files_sha256: f25a67bd19c29be2bbff28655c5fce9a66ccc80412a11712a8d409275f4016b8
-rules_sha256: 70d18d9aa5299d7d0726777f585f97b1ae849db1988db513a53b87aab0be72d0
-verified_at: "2026-11-28T19:21:25Z"
+rules_sha256: c6b85ef80c646bf1aa1e24f80031daf1e93cb63f34503669a50130ad8c6b1ece
+checks_sha256: bf2a0e95c109db785e6ea981382e140a98650a3bac4d1b323840cb6bb9161b24
+verified_at: "2026-12-05T14:39:35Z"
 rules:
   - rule: pos-transaction-id-unique
     status: met
+    data_checks:
+      - scan: stg-pos-pos-transactions-dq
+        rule: rule-pos-transaction-id-unique
+        object: atlantean-land-415108.stg_pos.pos_transactions
+        column: transaction_id
+        passed: true
+        last_run: "2026-12-05T13:47:33.561791352Z"
     steps:
       - step: process_dates (raw load)
         column: transaction_id
@@ -252,3 +260,6 @@ rules:
           - file: pipelines/pos-branch-margin-daily/pipeline.yaml
             line: 61
             note: "The spec says staging \"Keeps customer_phone for customer service\". It was written before the staging rule was added (commit 664c621, #51)."
+          - file: bigquery_tables/stg_pos/pos_transactions.sql
+            line: 13
+            note: Re-checked 2026-12-05. The code and DDL are unchanged since the last verification (same files_sha256). The live schema still has customer_phone (NULLABLE, no policy tag) and no customer_key, so the rule's example (a phone in raw_pos becomes a 64-hex customer_key in staging) can't hold.
