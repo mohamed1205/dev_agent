@@ -28,4 +28,4 @@ Layers: raw (raw_pos), staging (stg_pos), gold (sales), plus the exports to AWS.
 - A missing inventory file is never treated as zero stock. Applies to: gold, export
 - Customer phone numbers never reach the gold tables or the AWS exports. Applies to: gold, export
 - Customer phone numbers never reach the staging layer: stg_pos keeps only a SHA-256 customer_key, never the phone itself. Applies to: staging
-  - Example: +966571289682 in raw_pos becomes a 64-character hex customer_key in stg_pos.pos_transactions
+  - Example: the fictional phone +12025550123 (US 555-01xx fiction range) in raw_pos becomes customer_key d5ab8b77e69a81dfc634c3556c620d5d6753df6fc28c73c88c79a9332b705382 in stg_pos.pos_transactions
