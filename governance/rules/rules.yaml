@@ -1,7 +1,7 @@
 # The business rules in business_logic.md, as interpreted by the governance agent. A person confirms
 # them by merging the PR; correct an interpretation with "@claude <correction>" on that PR.
 source: business_logic.md
-source_sha256: 70d18d9aa5299d7d0726777f585f97b1ae849db1988db513a53b87aab0be72d0
+source_sha256: c6b85ef80c646bf1aa1e24f80031daf1e93cb63f34503669a50130ad8c6b1ece
 rules:
   - id: pos-transaction-id-unique
     text: "transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging, gold"
@@ -163,12 +163,18 @@ rules:
         layer: staging
     parameters:
       classes: [PHONE_NUMBER]
-      replacement: "customer_key: SHA-256 of the phone number, 64 hex characters"
+      replacement: "customer_key: SHA-256 of the phone number, 64 lowercase hex characters"
+    examples:
+      - text: "the fictional phone +12025550123 (US 555-01xx fiction range) in raw_pos becomes customer_key d5ab8b77e69a81dfc634c3556c620d5d6753df6fc28c73c88c79a9332b705382 in stg_pos.pos_transactions"
+        given:
+          customer_phone: "+12025550123"
+        outcome:
+          customer_key: d5ab8b77e69a81dfc634c3556c620d5d6753df6fc28c73c88c79a9332b705382
     status: active
     question: >-
-      The rule's Example line uses a value in phone-number format. The governance agent never copies contact
-      details, even ones that may be made up, so that example isn't recorded here and the CI/CD agent gets no
-      test case from it. To get one, change the example in business_logic.md to an obviously fictitious
-      placeholder (for example, a number from a reserved fictional range) with the 64-character hex it must become.
-      Also: should the phone be normalised (trimmed, one format such as E.164) before hashing? Otherwise the same
-      phone written two ways gives two different customer_keys.
+      The example is now recorded as written. Its number is in the 555-0100 to 555-0199 block, which US numbering
+      reserves for fiction, so it reaches no one. Recording it doesn't change that the agent never copies a real
+      contact detail. I haven't recomputed the hash: the CI/CD agent's test case compares the pipeline's output with
+      it exactly. One question remains: the example fixes the key for a phone already in E.164 form (+ and country
+      code, no spaces). Should a phone written another way (spaces, dashes, a local 0 prefix) be normalised to E.164
+      before hashing? Without that, the same phone written two ways gives two different customer_keys.

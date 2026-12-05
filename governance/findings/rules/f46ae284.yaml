@@ -21,6 +21,14 @@ evidence:
     result: 'The spec says staging "Keeps customer_phone for customer service". The staging rule was added to business_logic.md later (commit 664c621, PR #51), so the spec and the rule now disagree.'
   - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json and dataplex-dev/quality.json
     result: Sensitive Data Protection discovery isn't profiling (scanner.on false, profiles couldn't be read in us). Dataplex has no quality scans. No data evidence either way; this finding rests on code, DDL and the live schema.
+  - check: Re-verification on "2026-12-05T14:39:35Z" (work file rules.json, detect step's bigquery-dev/schema.json, sdp-dev/classification.json, dataplex-dev/quality.json)
+    result: >-
+      The pipeline's files are unchanged (files_sha256 f25a67bd…), and process_dates.sql lines 131, 215, 226, 230 and 234
+      still carry customer_phone into staging. The live schema of stg_pos.pos_transactions still has customer_phone
+      (NULLABLE, no policy tag) and no customer_key. Sensitive Data Protection discovery is still off (scanner.on false).
+      Dataplex now runs one quality scan on the table (stg-pos-pos-transactions-dq, uniqueness of transaction_id, passed
+      on "2026-12-05T13:47:33.561791352Z"); nothing checks customer_phone or customer_key. The detect step's issue
+      list has no open Pipeline request for this finding.
 risk:
   level: high
   why: >-
@@ -88,7 +96,7 @@ remediation:
     +UPDATE stg_pos.pos_transactions SET customer_key = TO_HEX(SHA256(NULLIF(TRIM(customer_phone), ''))) WHERE TRUE;
     +ALTER TABLE stg_pos.pos_transactions DROP COLUMN IF EXISTS customer_phone;
   manual_steps:
-    - "Open a Pipeline request for pos-branch-margin-daily that quotes the rule (\"Customer phone numbers never reach the staging layer: stg_pos keeps only a SHA-256 customer_key, never the phone itself.\") and this finding (governance/findings/rules/f46ae284.yaml), asking for the suggested change: customer_key in process_dates.sql and the staging DDL, a new Flyway migration, and the spec's target note (pipeline.yaml line 61) updated."
+    - "Open a Pipeline request for pos-branch-margin-daily that quotes the rule (\"Customer phone numbers never reach the staging layer: stg_pos keeps only a SHA-256 customer_key, never the phone itself.\") and this finding (governance/findings/rules/f46ae284.yaml), asking for the suggested change: customer_key in process_dates.sql and the staging DDL, a new Flyway migration, the spec's target note (pipeline.yaml line 61) updated, and a test case from the rule's example in governance/rules/rules.yaml (the expected customer_key exactly as written)."
     - "Before merging that PR, check with customer service, who the spec says use customer_phone in staging for look-ups. After the change they can look up by customer_key (hash the phone they're given) or use raw_pos.pos_transactions, if their access to raw is approved."
     - "Deploy in order: pause the DAG pos_branch_margin_daily, run the migration (it back-fills customer_key from the existing rows, then drops customer_phone), deploy the new SQL, then unpause. The migration runs before the new SQL; otherwise the MERGE fails on a missing column."
     - "After the drop, BigQuery time travel (up to 7 days) and fail-safe (7 more days) still hold earlier versions of stg_pos.pos_transactions with the phones. Decide with the data owner whether that's acceptable, or recreate the table from a copy without the column."
@@ -98,3 +106,12 @@ alternatives:
   - "A plain SHA-256 of a phone number can be reversed by hashing every possible number, because there are few enough of them. If the key must not be reversible, use a keyed hash instead (for example, HMAC-SHA-256 with a key held in Secret Manager, or BigQuery's AEAD/deterministic encryption). That would mean changing the rule's wording in business_logic.md, which says SHA-256."
   - "If staging really must keep the phone for customer service, change the rule in business_logic.md through a normal PR. Until then, at least add a policy tag to stg_pos.pos_transactions.customer_phone so only approved readers see it."
   - "If the interpretation is wrong, comment \"@claude <correction>\" on the PR."
+history:
+  - at: "2026-11-28T19:21:25Z"
+    note: "Found and proposed in PR #52 (merged)."
+  - at: "2026-12-05T14:39:35Z"
+    note: >-
+      Re-verified after business_logic.md changed (PR 57: the rule's example now uses a fictional phone and its exact
+      customer_key). Still unmet, with no change to the code or the live schema. The example is now in
+      governance/rules/rules.yaml, so the Pipeline request can ask for a test that the suggested
+      TO_HEX(SHA256(NULLIF(TRIM(customer_phone), ''))) turns the example's phone into the example's customer_key.
