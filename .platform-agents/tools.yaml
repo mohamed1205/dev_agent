@@ -107,4 +107,4 @@ instances:
     params:
       files: [.github/workflows/deploy.yml]
       deploys:
-        composer-dev: "gs://us-east4-composer-agent-5153ba59-bucket/dags"
+        composer-dev: "gs://us-east4-composer-agent-5a7614d2-bucket/dags"
