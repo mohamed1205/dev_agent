@@ -1,0 +1,176 @@
+id: a1e70897
+kind: alerting_off
+group: alerting-aws-897729105732
+created_at: "2026-12-11T15:18:14Z"
+summary: >-
+  Nobody is told when someone is refused access to data in AWS account 897729105732. Access-denied
+  alerting is off for Amazon S3 (instance s3-dev, bucket pa-demo-exports-897729105732): no CloudTrail
+  trail records S3 data events, and no EventBridge rule, metric filter or alarm matches denied calls.
+subject:
+  account: "897729105732"
+  tools:
+    - s3
+evidence:
+  - check: .agent-tmp/governance/work/alerting-aws-897729105732.json (detect step, aws governance/alerting-check.sh, Region us-east-1)
+    result: >-
+      covered: false. s3: alert false, audit_logs false. trails: [], rules: [], metric_filters: [], alarms: [].
+      The check script stops on any read error (set -euo pipefail), so the empty lists mean "none found" and
+      not "couldn't read".
+  - check: "trails (CloudTrail describe-trails --include-shadow-trails, us-east-1, through the detect step)"
+    result: >-
+      No trail at all: none in us-east-1 and no multi-Region trail from another Region. So there's no trail to
+      add data events to, and one has to be created. S3 data events (GetObject, PutObject and the rest) are
+      recorded only by a trail that asks for them.
+  - check: "EventBridge rules, CloudWatch Logs metric filters and CloudWatch alarms (us-east-1, through the detect step)"
+    result: >-
+      None. No existing rule needs only a target or a wider pattern, and no alarm needs only an action. This
+      finding proposes a new rule.
+  - check: .platform-agents/tools.yaml
+    result: >-
+      Data-holding tools in account 897729105732: s3-dev (bucket pa-demo-exports-897729105732) is enabled.
+      redshift-dev is disabled, so Redshift is left out. glue-dev and macie-dev hold no data of their own.
+  - check: .platform-agents/platforms.yaml
+    result: >-
+      platforms.aws.region is us-east-1. The guardrail canary object is in bucket pa-canary-897729105732, and
+      role maint-agent is meant to be refused there before every agent run.
+  - check: repo search for **/*.tf, **/*.tfvars and CloudFormation templates
+    result: >-
+      None. The repo doesn't manage AWS as code, so the manual steps come first, with a Terraform snippet for
+      later.
+risk:
+  level: medium
+  why: >-
+    The exports bucket gets the daily finance margin and stock-alert exports from pos-branch-margin-daily, for
+    Finance HQ and Operations. Today, refused reads or writes on it are never even recorded, so nobody would see
+    a mistyped grant that breaks a consumer, or someone probing for the exports. Repeated refusals are often the
+    first sign of either. Nothing shows that access has been misused, so the risk is medium, not high.
+proposal: turn_on_alerting
+remediation:
+  summary: >-
+    Create a CloudTrail trail that records management events and S3 data events for
+    pa-demo-exports-897729105732 only. Then create one EventBridge rule in us-east-1 that sends denied calls
+    to s3.amazonaws.com (errorCode AccessDenied* or *Unauthorized*) to an SNS topic the data-access team
+    subscribes to. Leave the canary bucket out (see manual step 2). Nothing has been run.
+  manual_steps:
+    - >-
+      Pick or create the SNS topic in us-east-1 that the team owning data access subscribes to (an email group,
+      chat or paging; not one person's address). Its access policy must let events.amazonaws.com publish: add a
+      statement with Effect Allow, Principal {"Service": "events.amazonaws.com"}, Action sns:Publish, Resource
+      the topic ARN, and Condition {"ArnEquals": {"aws:SourceArn": "arn:aws:events:us-east-1:897729105732:rule/pa-access-denied"}}.
+    - >-
+      Pick a bucket for the trail's log files (for example a new, private bucket only for CloudTrail logs). Don't
+      use pa-demo-exports-897729105732 or the canary bucket pa-canary-897729105732. The log files record who did
+      what, and S3 data events include object keys, so give the bucket the access policy CloudTrail needs and
+      nothing broader. The console creates that policy for you; with the CLI, follow the CloudTrail docs
+      ("Amazon S3 bucket policy for CloudTrail").
+    - >-
+      Create the trail and start it (CLI; or CloudTrail → Trails → Create trail, multi-Region, then add the
+      event selectors from the next step under "Data events"):
+      aws cloudtrail create-trail --name pa-data-access --s3-bucket-name <trail-log-bucket> --is-multi-region-trail --region us-east-1
+    - >-
+      Record management events, plus S3 data events (reads and writes) for the exports bucket only. Save this
+      as selectors.json and run
+      aws cloudtrail put-event-selectors --trail-name pa-data-access --advanced-event-selectors file://selectors.json --region us-east-1
+      selectors.json:
+      [{"Name": "Management events", "FieldSelectors": [{"Field": "eventCategory", "Equals": ["Management"]}]},
+       {"Name": "S3 object calls on the exports bucket", "FieldSelectors": [
+         {"Field": "eventCategory", "Equals": ["Data"]},
+         {"Field": "resources.type", "Equals": ["AWS::S3::Object"]},
+         {"Field": "resources.ARN", "StartsWith": ["arn:aws:s3:::pa-demo-exports-897729105732/"]}]}]
+      Don't add a readOnly selector: reads have to be recorded. Data events cost $0.10 per 100,000 events.
+      The first copy of management events is free. Check the account's CloudTrail cost in Billing → Cost
+      Explorer after a week.
+    - "Start logging: aws cloudtrail start-logging --name pa-data-access --region us-east-1"
+    - >-
+      Create the rule (Amazon EventBridge → Rules → Create rule, default event bus, us-east-1). Or save this
+      pattern as pattern.json and run
+      aws events put-rule --name pa-access-denied --event-pattern file://pattern.json --region us-east-1
+      pattern.json:
+      {"detail-type": ["AWS API Call via CloudTrail"],
+       "detail": {"eventSource": ["s3.amazonaws.com"],
+                  "errorCode": [{"prefix": "AccessDenied"}, {"wildcard": "*Unauthorized*"}]}}
+    - "Add the target: aws events put-targets --rule pa-access-denied --targets Id=1,Arn=<topic ARN> --region us-east-1"
+    - >-
+      Test it: have someone (or a test role) without access try to read a test object in
+      pa-demo-exports-897729105732, and check that one notification arrives on the topic. Then check that the
+      next daily governance run reports covered: true.
+  infrastructure_as_code: |
+    # Terraform, for when this account is managed as code (the repo has none today). Region us-east-1.
+    resource "aws_cloudtrail" "pa_data_access" {
+      name                  = "pa-data-access"
+      s3_bucket_name        = "<trail-log-bucket>" # its bucket policy must allow CloudTrail to write
+      is_multi_region_trail = true
+      enable_logging        = true
+
+      advanced_event_selector {
+        name = "Management events"
+        field_selector {
+          field  = "eventCategory"
+          equals = ["Management"]
+        }
+      }
+
+      advanced_event_selector {
+        name = "S3 object calls on the exports bucket"
+        field_selector {
+          field  = "eventCategory"
+          equals = ["Data"]
+        }
+        field_selector {
+          field  = "resources.type"
+          equals = ["AWS::S3::Object"]
+        }
+        field_selector {
+          field       = "resources.ARN"
+          starts_with = ["arn:aws:s3:::pa-demo-exports-897729105732/"]
+        }
+      }
+    }
+
+    resource "aws_cloudwatch_event_rule" "pa_access_denied" {
+      name        = "pa-access-denied"
+      description = "Denied calls to Amazon S3 (governance finding a1e70897)"
+      event_pattern = jsonencode({
+        "detail-type" = ["AWS API Call via CloudTrail"]
+        detail = {
+          eventSource = ["s3.amazonaws.com"]
+          errorCode   = [{ prefix = "AccessDenied" }, { wildcard = "*Unauthorized*" }]
+        }
+      })
+    }
+
+    resource "aws_cloudwatch_event_target" "pa_access_denied" {
+      rule = aws_cloudwatch_event_rule.pa_access_denied.name
+      arn  = "<topic ARN>" # its access policy must let events.amazonaws.com publish
+    }
+  next_step: >-
+    Merge to record "we'll turn this alerting on". A person then runs the manual steps. The finding stays open
+    until the detect step's check shows covered: true; later runs only remind on this PR.
+alternatives:
+  - >-
+    A metric filter and an alarm instead of the EventBridge rule. Use this if one message per denial is too noisy:
+    an alarm notifies only when its state changes. It needs the trail to also send to CloudWatch Logs (the
+    trail's CloudWatch Logs settings, with a log group and a role). Then add a metric filter on that log group,
+    pattern { ($.errorCode = "AccessDenied*") || ($.errorCode = "*UnauthorizedOperation") }, namespace
+    Security, metric AccessDenied, value 1. Add an alarm on the 5-minute sum >= 1, with missing data treated as
+    not breaching and the same SNS topic as its action.
+  - >-
+    Denials of the agents' own role. The guardrails probe the canary object as maint-agent before every agent
+    run, and expect to be refused. Leaving the canary bucket out of the data-event selector keeps those expected
+    denials out of the trail. If maint-agent's other expected refusals show up as noise, add
+    "userIdentity": {"sessionContext": {"sessionIssuer": {"arn": [{"anything-but": "arn:aws:iam::897729105732:role/maint-agent"}]}}}
+    to the rule's detail. That hides any misuse of that role too, so it's left out by default.
+  - >-
+    Not sure, for a person to confirm: a denied read on the bucket itself (for example GetBucketPolicy) is a
+    read-only management event, not a data event. By default EventBridge may not receive those, but data
+    events such as GetObject do arrive. If bucket-level denials should alert too, check the EventBridge
+    documentation ("Receiving read-only management events from AWS services") and, if it still applies, set
+    the rule's state to ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS.
+  - >-
+    Already watched elsewhere: if denials in this account already reach a SIEM or an organisation trail that is
+    managed outside this account, say so on the PR and close it with agent-ignore.
+history:
+  - at: "2026-12-11T15:18:14Z"
+    note: >-
+      First proposed. No PR held key alerting-aws-897729105732 before. The detect step gives turn-on alerting no
+      fid, so the agent chose a1e70897 for this finding. Later runs match this PR by its key.
