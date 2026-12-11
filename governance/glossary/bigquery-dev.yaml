@@ -115,6 +115,15 @@ columns:
     sensitivity: internal
     basis: name-only
     confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.contact_phone:
+    business_name: Contact Phone Number
+    description: A phone number held in the gold branch-margin table; its existing description says it is fake test data to be dropped after a governance test.
+    sensitivity: personal
+    suggested_policy_tag: A personal-data taxonomy is needed (none seen); for example a Contact details tag.
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: The description says TEST ONLY and to drop the column after the test; should it be dropped rather than documented? The catalog has a "Customer phone" term (personal data, never in gold) but links it to no column, so this was not linked automatically; if it is the same data, link it.
   atlantean-land-415108.sales.daily_branch_margin.cost_sar:
     business_name: Cost in SAR
     description: The cost of the goods sold that day, using the product cost valid on the sale date.
@@ -652,6 +661,30 @@ columns:
   atlantean-land-415108.raw_pos.promotions.discount_pct:
     business_name: Discount Percentage
     description: The promotion's discount in percent, from 0 to 100, as text as in the source file.
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.end_date:
+    business_name: Promotion End Date
+    description: The last day of the promotion, inclusive, as text exactly as in the source file.
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.product_sku:
+    business_name: Product SKU
+    description: The stock-keeping unit of the product the promotion applies to, as in the source file.
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.promo_id:
+    business_name: Promotion ID
+    description: The identifier of the promotion, as in the source file.
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.start_date:
+    business_name: Promotion Start Date
+    description: The first day of the promotion, inclusive, as text exactly as in the source file.
     sensitivity: internal
     basis: name-only
     confidence: high
