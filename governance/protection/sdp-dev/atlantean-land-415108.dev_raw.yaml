@@ -1,0 +1,18 @@
+# A discovery target for the BigQuery dataset atlantean-land-415108.dev_raw, which Sensitive Data Protection
+# discovery doesn't profile yet (finding governance/findings/sdp-dev/0bdac528.yaml). A person adds it to the
+# project's discovery scan configuration's targets; the agent never changes the scan configuration.
+bigQueryTarget:
+  filter:
+    tables:
+      includeRegexes:
+        patterns:
+          - projectIdRegex: "^atlantean-land-415108$"
+            datasetIdRegex: "^dev_raw$"
+            tableIdRegex: ".*"
+  cadence:
+    schemaModifiedCadence:
+      types: [SCHEMA_NEW_COLUMNS]
+      frequency: UPDATE_FREQUENCY_DAILY
+    tableModifiedCadence:
+      types: [TABLE_MODIFIED_TIMESTAMP]
+      frequency: UPDATE_FREQUENCY_DAILY

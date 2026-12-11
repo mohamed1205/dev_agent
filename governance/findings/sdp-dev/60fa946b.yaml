@@ -1,0 +1,64 @@
+id: "60fa946b"
+kind: protection_gap
+group: sdp-dev
+created_at: "2026-12-11T14:54:05Z"
+summary: >-
+  Sensitive Data Protection discovery doesn't profile the Cloud Storage bucket gs://atlantean-land-415108-dev-data,
+  the landing bucket for POS, product, promotion and inventory files and the pipeline's parquet exports.
+subject:
+  resource: gs://atlantean-land-415108-dev-data
+  account: atlantean-land-415108
+  tools: [sdp, gcs]
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: .agent-tmp/governance/work/protection-gaps-sdp-dev.json
+    result: >-
+      Gap kind unprofiled for container gs://atlantean-land-415108-dev-data, objects retail/*/pos_*.csv
+      (and pos_ruh_*, pos_jed_*, pos_dmm_*), retail/*/products_*.jsonl, retail/*/promotions_*.csv,
+      retail/*/inventory_*.csv, finance/daily_branch_margin/*/daily_branch_margin_*.parquet and
+      exports/stock_alerts/*/stock_alerts_*.parquet.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (location us)
+    result: >-
+      scanner.on true, last_profiled "2026-12-11T13:33:55.587229Z". No bucket is among the profiled objects;
+      only BigQuery tables are profiled.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml, dags/pos_branch_margin_daily.py, dags/sql/pos_branch_margin_daily/process_dates.sql
+    result: >-
+      pos-branch-margin-daily reads the retail/ files into raw_pos and writes the finance/ and exports/ parquet
+      files, which it then copies to s3://pa-demo-exports-897729105732.
+  - check: .platform-agents/tools.yaml
+    result: The bucket is gcs-dev's governed bucket (params.buckets).
+risk:
+  level: medium
+  why: >-
+    The bucket holds the raw point-of-sale files before any transformation. Their BigQuery copies
+    (raw_pos.pos_transactions and others) are profiled, but the files themselves aren't, so a column the load
+    drops, or a file the load never reads, could hold personal or payment data that no one is told about, and
+    the bucket's grants can't be weighed by what it holds.
+proposal: turn_on_scanning
+remediation:
+  summary: >-
+    Add the target in governance/protection/sdp-dev/atlantean-land-415108-dev-data.yaml to the project's discovery
+    scan configuration (Cloud Storage, monthly).
+  manual_steps:
+    - >-
+      In the console for project atlantean-land-415108, open Sensitive Data Protection -> Discovery -> Scan
+      configurations. If the project has no Cloud Storage scan configuration yet, create one
+      (Create scan configuration -> Cloud Storage, profiles kept in location us, so the detector's
+      params.locations [us] reads them), with the actions Publish to Dataplex Universal Catalog and Tag resources,
+      and no sample findings export.
+    - >-
+      Edit -> Add target, with the filter in governance/protection/sdp-dev/atlantean-land-415108-dev-data.yaml
+      (project ^atlantean-land-415108$, bucket ^atlantean-land-415108-dev-data$) and its generationCadence
+      (refreshFrequency UPDATE_FREQUENCY_MONTHLY).
+    - >-
+      Or with the API: PATCH projects/atlantean-land-415108/locations/us/discoveryConfigs/<id>?updateMask=targets,
+      with the existing targets plus this one. The agent can't see the existing targets, so the person merges them.
+    - >-
+      Don't add a sample findings export, inspection templates, dictionaries or de-identification settings in
+      this change: those are the data owner's decision.
+    - >-
+      Wait for the first file store profile. The next governance run reads it, and this gap closes.
+alternatives:
+  - >-
+    If the files are deliberately left unprofiled (their BigQuery copies are profiled), close the PR and say why;
+    the risk that remains is data in the files the load doesn't keep.
