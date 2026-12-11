@@ -1,0 +1,81 @@
+id: 7b425d1b
+kind: protection_gap
+group: macie-dev
+created_at: "2026-12-11T14:51:20Z"
+summary: >-
+  Macie's automated discovery has no analysis of the S3 exports bucket pa-demo-exports-897729105732, so nothing
+  checks what the Finance HQ and Operations exports hold, though a business rule forbids customer phone numbers there
+subject:
+  resource: s3://pa-demo-exports-897729105732
+  account: "897729105732"
+  tools: [macie-dev, s3-dev, glue-dev]
+  rule: customer-phone-not-in-gold-or-exports
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: .agent-tmp/governance/work/protection-gaps-macie-dev.json (detect step)
+    result: >-
+      One gap, kind unprofiled, container s3://pa-demo-exports-897729105732, objects the bucket itself,
+      s3://pa-demo-exports-897729105732/exports/stock_alerts/*/stock_alerts_*.parquet and
+      s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet.
+  - check: .agent-tmp/governance/raw/instances/macie-dev/classification.json (detect step)
+    result: >-
+      scanner.on is true, but last_profiled is "" and no bucket is listed as analysed. Macie reports automated
+      discovery as on for account 897729105732 without a result for this bucket. Whether the bucket is excluded
+      or simply not reached yet can't be told: Macie's classification scope isn't read.
+  - check: .platform-agents/tools.yaml
+    result: >-
+      s3-dev lists pa-demo-exports-897729105732 as the bucket pipelines read from or write to, and glue-dev
+      catalogs s3://pa-demo-exports-897729105732/finance as finance_hq. It is the only governed S3 bucket.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml:100-107 and 173-186, dags/pos_branch_margin_daily.py:26
+    result: >-
+      Steps export_margin_to_s3 and export_stock_alerts_to_s3 (GCSToS3Operator, role
+      arn:aws:iam::897729105732:role/composer-aws) write the daily margin export for Finance HQ and the stock
+      alerts export for Operations to this bucket, one Parquet file per day, replaced on a rerun.
+  - check: governance/rules/rules.yaml, rule customer-phone-not-in-gold-or-exports; governance/findings/rules/9b2d6e41.yaml
+    result: >-
+      The rule says customer phone numbers never reach the gold tables or the AWS exports. Finding 9b2d6e41 found
+      a phone column in the gold table these exports are made from; the export code selects explicit columns without
+      it, but no scanner result confirms the exported files, because this bucket has no Macie analysis.
+  - check: .agent-tmp/governance/raw/instances/s3-dev/access.json (detect step)
+    result: >-
+      Bucket s3://pa-demo-exports-897729105732 has uniform access and no bucket-level grants listed. Access through
+      IAM policies is the access review's concern, not this finding's.
+risk:
+  level: medium
+  why: >-
+    The bucket receives daily exports that leave the warehouse for other teams, and a business rule forbids
+    customer phone numbers in them. Without Macie's analysis, nothing outside the export code would show personal
+    or confidential data arriving there. The risk is medium, not high: the export code selects explicit business
+    columns, and no access review shows the bucket public. Macie samples objects, so even after analysis, a bucket
+    with nothing found isn't proof it's clean.
+proposal: turn_on_scanning
+remediation:
+  summary: >-
+    Have Macie's automated discovery analyse pa-demo-exports-897729105732. If the bucket is new, nothing needs doing.
+    If it was excluded, remove it from the exclusion list with the target file
+    governance/protection/macie-dev/pa-demo-exports-897729105732.yaml. Macie bills for the objects it analyses.
+  manual_steps:
+    - >-
+      In account 897729105732, open Amazon Macie, Automated sensitive data discovery, S3 buckets, and find
+      pa-demo-exports-897729105732. If it is listed as included and simply not analysed yet, nothing needs doing:
+      Macie reaches it by itself. Stop here.
+    - >-
+      If it is excluded, ask whoever excluded it why before changing anything (log buckets are usually left out on
+      purpose). If there's a reason to keep it out, say so on this PR and close it.
+    - "Otherwise, a person allowed to change Macie's configuration runs: aws macie2 list-classification-scopes"
+    - >-
+      Then, with the id it prints: aws macie2 update-classification-scope --id <id> --s3
+      "$(yq -o=json '.' governance/protection/macie-dev/pa-demo-exports-897729105732.yaml)"
+    - >-
+      Wait for the next automated discovery pass (usually within a day or two). The next governance run reads the
+      bucket's result, and this finding closes.
+  next_step: A person checks whether the bucket is excluded and, if so, runs the steps above after merging.
+alternatives:
+  - >-
+    If the bucket is deliberately excluded (for example, to limit Macie's cost in dev), close this PR and say why,
+    or add the agent-ignore label to stop it for good. The exports then have no data check against the rule
+    customer-phone-not-in-gold-or-exports.
+  - 'For questions, comment "@claude <question>" on this PR.'
+history:
+  - at: "2026-12-11T14:51:20Z"
+    note: Found by the daily detect step's protection gaps check for macie-dev.
