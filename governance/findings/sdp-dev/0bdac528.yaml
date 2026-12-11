@@ -1,0 +1,62 @@
+id: "0bdac528"
+kind: protection_gap
+group: sdp-dev
+created_at: "2026-12-11T14:54:05Z"
+summary: >-
+  Sensitive Data Protection discovery doesn't profile the BigQuery dataset atlantean-land-415108.dev_raw
+  (tables flyway_schema_history and orders), so nothing reports whether it holds personal or confidential data.
+subject:
+  resource: atlantean-land-415108.dev_raw
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+evidence:
+  - check: .agent-tmp/governance/work/protection-gaps-sdp-dev.json
+    result: >-
+      Gap kind unprofiled for container atlantean-land-415108.dev_raw, objects
+      atlantean-land-415108.dev_raw.flyway_schema_history and atlantean-land-415108.dev_raw.orders.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (location us)
+    result: >-
+      scanner.on true, last_profiled "2026-12-11T13:33:55.587229Z". 12 tables are profiled in datasets crm,
+      raw_crm, raw_pos, sales and stg_pos; none in dev_raw. The column profile list couldn't be read
+      (scanner.unread [columns]; HTTP 400 INVALID_ARGUMENT), so column-level types are not checked for any table.
+  - check: .agent-tmp/governance/raw/instances/bigquery-dev/schema.json
+    result: >-
+      dev_raw.orders has columns order_id (STRING) and amount (FLOAT), with no policy tags.
+      dev_raw.flyway_schema_history is Flyway's migration history (installed_rank, version, description, type, script, ...).
+  - check: .platform-agents/tools.yaml
+    result: >-
+      dev_raw is one of bigquery-dev's governed datasets (params.datasets), and flyway-dev's history_schema.
+risk:
+  level: medium
+  why: >-
+    dev_raw is a dataset pipelines may write to, and its orders table holds order ids and amounts with no
+    policy tags. Without a profile, nobody is told if personal or confidential data lands there, and the
+    access review can't weigh grants on it by what it holds. Not high: the column names known today don't
+    suggest personal data, but only a profile can say so.
+proposal: turn_on_scanning
+remediation:
+  summary: >-
+    Add the target in governance/protection/sdp-dev/atlantean-land-415108.dev_raw.yaml to the project's
+    discovery scan configuration (BigQuery, daily on new columns and on table changes).
+  manual_steps:
+    - >-
+      In the console for project atlantean-land-415108, open Sensitive Data Protection -> Discovery -> Scan
+      configurations, and find the BigQuery configuration that keeps its profiles in location us.
+    - >-
+      Edit -> Add target, with the filter in governance/protection/sdp-dev/atlantean-land-415108.dev_raw.yaml
+      (project ^atlantean-land-415108$, dataset ^dev_raw$, every table) and its cadence (daily on
+      SCHEMA_NEW_COLUMNS and on TABLE_MODIFIED_TIMESTAMP). If an existing target already includes every dataset,
+      check whether an exclusion or a target ahead of it leaves dev_raw out, and fix that instead.
+    - >-
+      Or with the API: PATCH projects/atlantean-land-415108/locations/us/discoveryConfigs/<id>?updateMask=targets,
+      with the existing targets plus this one. The agent can't see the existing targets, so the person merges them.
+    - >-
+      Don't add a sample findings export, inspection templates, dictionaries or de-identification settings in
+      this change: those are the data owner's decision.
+    - >-
+      Wait for the first profile (hours to a day). The next governance run reads it from
+      classification.json, and this gap closes.
+alternatives:
+  - >-
+    If dev_raw is deliberately out of scope (for example, only migration bookkeeping and test data), close the PR
+    and say why; add the agent-ignore label to stop it being raised again.

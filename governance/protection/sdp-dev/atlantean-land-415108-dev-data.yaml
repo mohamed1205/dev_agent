@@ -1,0 +1,13 @@
+# A discovery target for the Cloud Storage bucket gs://atlantean-land-415108-dev-data, which Sensitive Data
+# Protection discovery doesn't profile yet (finding governance/findings/sdp-dev/60fa946b.yaml). A person adds it
+# to the project's discovery scan configuration's targets; the agent never changes the scan configuration.
+cloudStorageTarget:
+  filter:
+    collection:
+      includeRegexes:
+        patterns:
+          - cloudStorageRegex:
+              projectIdRegex: "^atlantean-land-415108$"
+              bucketNameRegex: "^atlantean-land-415108-dev-data$"
+  generationCadence:
+    refreshFrequency: UPDATE_FREQUENCY_MONTHLY

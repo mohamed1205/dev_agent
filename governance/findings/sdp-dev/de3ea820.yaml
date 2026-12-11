@@ -1,0 +1,62 @@
+id: "de3ea820"
+kind: protection_gap
+group: sdp-dev
+created_at: "2026-12-11T14:54:05Z"
+summary: >-
+  The Amazon S3 bucket s3://pa-demo-exports-897729105732 has no profile. It's in AWS account 897729105732, which
+  the Macie instance macie-dev covers; Sensitive Data Protection can't profile it with a Cloud Storage target, so
+  this PR proposes no target file for it.
+subject:
+  resource: s3://pa-demo-exports-897729105732
+  account: "897729105732"
+  tools: [sdp, s3, macie]
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: .agent-tmp/governance/work/protection-gaps-sdp-dev.json
+    result: >-
+      Gap kind unprofiled for container s3://pa-demo-exports-897729105732, with file
+      governance/protection/sdp-dev/pa-demo-exports-897729105732.yaml.
+  - check: .agent-tmp/governance/work/protection-gaps-macie-dev.json
+    result: >-
+      The same bucket is a gap for macie-dev too (fid 7b425d1b, file
+      governance/protection/macie-dev/pa-demo-exports-897729105732.yaml), handled in its own run.
+  - check: .agent-tmp/governance/raw/instances/macie-dev/classification.json
+    result: scanner.on true, last_profiled "", no objects.
+  - check: .platform-agents/tools.yaml
+    result: >-
+      The bucket belongs to s3-dev (AWS account 897729105732); sdp-dev is GCP project atlantean-land-415108.
+  - check: <PA_HOME>/modules/tools/sdp/checks/protection.py
+    result: >-
+      A proposed target may only be a bigQueryTarget or a cloudStorageTarget whose projectIdRegex names
+      atlantean-land-415108. Neither can name an S3 bucket, so a target file for it would be wrong.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml
+    result: >-
+      pos-branch-margin-daily copies the finance/daily_branch_margin and exports/stock_alerts parquet files
+      from gs://atlantean-land-415108-dev-data to this bucket.
+risk:
+  level: medium
+  why: >-
+    The bucket receives the pipeline's exports in another cloud, and nothing profiles it. Its source tables in
+    sales are profiled by Sensitive Data Protection, which lowers the risk, but nothing would show data
+    another job puts there.
+proposal: turn_on_scanning
+remediation:
+  summary: >-
+    Profile the bucket with Macie (macie-dev), as proposed in the macie-dev protection-gaps run (fid 7b425d1b),
+    rather than with Sensitive Data Protection.
+  manual_steps:
+    - >-
+      Review and apply the macie-dev protection-gaps proposal for s3://pa-demo-exports-897729105732 (fid
+      7b425d1b): Macie's automated sensitive data discovery, or a classification job, scoped to this bucket in
+      AWS account 897729105732.
+    - >-
+      Only if the team wants Sensitive Data Protection to profile S3 too: it can, through its Amazon S3
+      discovery with an AWS connector, but that needs a connector and an IAM role in AWS account 897729105732.
+      That's a person's decision about cross-cloud access, and outside what the agent proposes.
+    - >-
+      After Macie profiles the bucket, the next governance run reads it from macie-dev's classification.json.
+      If this sdp-dev gap is still raised then, close this finding with agent-ignore: the bucket is Macie's.
+alternatives:
+  - >-
+    Unsure: the detect step listed this S3 bucket as an sdp-dev gap, which may be a detect-step quirk. A person
+    can confirm by checking whether the next sdp-dev gaps run raises it again once Macie profiles it.
