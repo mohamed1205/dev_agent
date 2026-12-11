@@ -16,7 +16,7 @@ Changes to this file go through a normal PR, and its code owners review them.
 
 Layers: raw (raw_pos), staging (stg_pos), gold (sales), plus the exports to AWS. Raw keeps the files as they arrive.
 
-- transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging, gold
+- transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging
   - Example: RUH-20261102-0001 in pos_ruh_20261102.csv and pos_ruh_20261102_resend.csv is one sale
 - A sale's cost uses the product version valid on its transaction_date. Applies to: gold
   - Example: 2 units of a product whose cost was 60.00 on 1 Nov and 62.50 from 2 Nov, sold on 1 Nov, cost 120.00
