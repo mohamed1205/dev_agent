@@ -15,7 +15,8 @@ name: platform-agents-governance
 # Every job runs the platform-agents image at the version in the PA_VERSION variable.
 
 # A single-task run is titled "<task> (one task)": it collects only what that task reads, so the rebuild
-# skips it and the dashboards' fetch takes the latest full run instead.
+# skips it. The dashboards' fetch takes each output from the newest run whose detect job (by its name,
+# below) succeeded, a one-task run's included, back to the newest full run.
 run-name: "${{ inputs.task && format('platform-agents-governance: {0} (one task)', inputs.task) || 'platform-agents-governance' }}"
 
 on:
