@@ -1,0 +1,6 @@
+# The target the governance agent proposes for a bucket Macie doesn't analyse (finding 7b425d1b):
+# the change that takes pa-demo-exports-897729105732 off automated discovery's exclusion list in account 897729105732.
+# A person applies it, only if the bucket was excluded (see the finding's manual steps). Nothing here has been run.
+excludes:
+  operation: REMOVE
+  bucketNames: [pa-demo-exports-897729105732]
