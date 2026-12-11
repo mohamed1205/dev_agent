@@ -56,6 +56,14 @@ body:
     validations:
       required: true
   - type: input
+    id: earliest_date
+    attributes:
+      label: Earliest date to process (optional)
+      description: YYYY-MM-DD; the first day of data the pipeline should handle. Leave empty to let the builder read it from the folder names or ask.
+      placeholder: "2026-10-01"
+    validations:
+      required: false
+  - type: input
     id: owner
     attributes:
       label: Owner
