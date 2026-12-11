@@ -29,6 +29,14 @@ evidence:
       Dataplex now runs one quality scan on the table (stg-pos-pos-transactions-dq, uniqueness of transaction_id, passed
       on "2026-12-05T13:47:33.561791352Z"); nothing checks customer_phone or customer_key. The detect step's issue
       list has no open Pipeline request for this finding.
+  - check: Re-verification on "2026-12-11T14:24:13Z" (work file rules.json, sdp-dev/classification.json, bigquery-dev/schema.json)
+    result: >-
+      The pipeline's files and the staging live schema are unchanged (customer_phone STRING NULLABLE, no policy tag, no
+      customer_key). Sensitive Data Protection discovery is now on. It profiled atlantean-land-415108.stg_pos.pos_transactions on
+      "2026-12-11T13:31:15.607166Z" and found PHONE_NUMBER (and PERSON_NAME) in it, sensitivity personal. Its column
+      profiles couldn't be read, so the column isn't named by the scanner. customer_phone is the column whose name and
+      description fit. The data now shows what the code shows, and the earlier evidence line that discovery wasn't profiling
+      no longer holds.
 risk:
   level: high
   why: >-
@@ -115,3 +123,8 @@ history:
       customer_key). Still unmet, with no change to the code or the live schema. The example is now in
       governance/rules/rules.yaml, so the Pipeline request can ask for a test that the suggested
       TO_HEX(SHA256(NULLIF(TRIM(customer_phone), ''))) turns the example's phone into the example's customer_key.
+  - at: "2026-12-11T14:24:13Z"
+    note: >-
+      Re-verified because the data catalogs' evidence changed. Still unmet: Sensitive Data Protection now finds PHONE_NUMBER
+      in stg_pos.pos_transactions (profiled "2026-12-11T13:31:15.607166Z"). Code and live schema unchanged. Updated in the
+      rules PR from branch governance/rules-20261211.

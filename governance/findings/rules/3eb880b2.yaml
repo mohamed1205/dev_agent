@@ -1,0 +1,54 @@
+id: 3eb880b2
+kind: schema_drift
+group: rules
+created_at: "2026-12-11T14:24:13Z"
+summary: >-
+  The live table atlantean-land-415108.sales.daily_branch_margin has a column contact_phone (STRING) that its
+  definition, bigquery_tables/sales/daily_branch_margin.sql, lacks
+subject:
+  resource: atlantean-land-415108.sales.daily_branch_margin
+  pipeline: pos-branch-margin-daily
+  rule: customer-phone-not-in-gold-or-exports
+  tools: [bigquery-dev]
+evidence:
+  - check: .agent-tmp/governance/raw/instances/bigquery-dev/schema.json (detect step, live schema of bigquery-dev)
+    result: >-
+      contact_phone, STRING, NULLABLE, no policy tag. Its description (text on the table, not verified) says it holds
+      test values for forbidden-data detection and should be dropped after the test.
+  - check: bigquery_tables/sales/daily_branch_margin.sql and bigquery_tables/migrations/V202611281548__sales_daily_branch_margin_create.sql
+    result: Neither defines contact_phone. No other migration adds it, and no pipeline code writes it.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: >-
+      Sensitive Data Protection found PHONE_NUMBER and PERSON_NAME in the table (profiled "2026-12-10T16:36:55.762390Z",
+      sensitivity personal). Column profiles couldn't be read, so the scanner doesn't classify contact_phone itself.
+  - check: governance/rules/rules.yaml
+    result: Rule customer-phone-not-in-gold-or-exports forbids customer phone numbers in the gold layer (finding 9b2d6e41).
+risk:
+  level: high
+  why: >-
+    A column the repo doesn't know about sits in a gold table. Its name and the scanner's results say it holds phone
+    numbers, which a business rule forbids there. It has no policy tag. The next deployment from the repo wouldn't
+    remove it, because the definition is CREATE TABLE IF NOT EXISTS.
+proposal: review
+remediation:
+  summary: >-
+    A person decides: remove contact_phone from the live table (recommended, as the business rule forbids phone numbers
+    in gold), or, if it's really meant to stay, add it to the definition file. The rule would still be unmet then.
+  manual_steps:
+    - >-
+      Recommended: remove the column from the live table, through the drop migration proposed in finding 9b2d6e41 (a
+      Pipeline request; the CI/CD agent deploys it), or by hand as that finding's manual step 3 shows. Then the next
+      detect run no longer reports drift.
+    - >-
+      Only if the column must stay: add it to bigquery_tables/sales/daily_branch_margin.sql in a PR by a person or the
+      pipeline builder (the CI/CD agent then adds the migration). That leaves finding 9b2d6e41 unmet until the rule
+      in business_logic.md changes.
+    - >-
+      Either way, find out who added it (Logs Explorer, BigQuery admin activity on the table in project
+      atlantean-land-415108), so the next change to a gold table goes through the repo.
+  next_step: Decide on the PR; the agent never edits a table definition or the live table.
+alternatives:
+  - If the column is already gone when you read this, the next detect run confirms it and the finding needs nothing more.
+history:
+  - at: "2026-12-11T14:24:13Z"
+    note: Found by the detect step's comparison of live columns with the repo's table definitions.

@@ -1,0 +1,117 @@
+id: 9b2d6e41
+kind: rule_unmet
+group: rules
+created_at: "2026-12-11T14:24:13Z"
+summary: >-
+  The gold table sales.daily_branch_margin has a contact_phone column the repo doesn't define, and Sensitive Data
+  Protection finds phone numbers in the table; the rule says customer phone numbers never reach gold
+subject:
+  rule: customer-phone-not-in-gold-or-exports
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.sales.daily_branch_margin
+  tools: [bigquery-dev, sdp-dev, composer-dev]
+evidence:
+  - check: .agent-tmp/governance/raw/instances/bigquery-dev/schema.json (detect step, live schema)
+    result: >-
+      atlantean-land-415108.sales.daily_branch_margin has a column contact_phone, STRING, NULLABLE, with no policy tag.
+      Its column description (text on the table, not verified) says it was added for a test of forbidden-data
+      detection and should be dropped afterwards.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (Sensitive Data Protection discovery)
+    result: >-
+      The table was profiled on "2026-12-10T16:36:55.762390Z" with types PHONE_NUMBER and PERSON_NAME, sensitivity
+      personal, risk moderate, visibility restricted. The rule's class PHONE_NUMBER is among them. Column profiles
+      couldn't be read in us (HTTP 400 on the list), so the scanner doesn't say which column holds the phone numbers.
+      contact_phone is the only column whose name fits.
+  - check: bigquery_tables/sales/daily_branch_margin.sql, bigquery_tables/migrations/, pipelines/pos-branch-margin-daily/pipeline.yaml, dags/
+    result: >-
+      No file in the repo defines or writes contact_phone. The table's definition and its create migration
+      (V202611281548__sales_daily_branch_margin_create.sql) list 13 columns without it. The column was added to the live
+      table outside the repo's code. Who added it was not checked: audit events about table changes aren't part of what
+      the detect step reads.
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:403-414
+    result: >-
+      The gold MERGE updates only the margin columns and provenance on matched rows, and inserts without contact_phone.
+      Values already in contact_phone survive every rebuild, and nothing in the pipeline drops the column or fails the run
+      when a gold table has a column its definition lacks.
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:472 and 487, dags/pos_branch_margin_daily.py:118-137
+    result: >-
+      The two exports select an explicit list of business columns. Neither includes contact_phone, so the code doesn't
+      send it to the Cloud Storage or S3 exports. Not checked against data: neither Sensitive Data Protection
+      (gs://atlantean-land-415108-dev-data) nor Macie (s3://pa-demo-exports-897729105732) has a profile of the export
+      files in the detect step's output.
+  - check: governance/lineage/lineage.json
+    result: No lineage edge or column expression produces contact_phone. The pipeline's own lineage doesn't explain it.
+risk:
+  level: high
+  why: >-
+    The scanner reports personal data (phone numbers) in a gold table, where the business rule forbids it, and the column
+    has no policy tag. So anyone who can read the sales dataset, the layer reports and people use, can read it. The
+    column's description says the values are fake test data, but that's text on the table, and only a person with data
+    access can confirm it. Until the column is dropped, every margin rebuild keeps what's in it.
+proposal: fix_pipeline
+remediation:
+  summary: >-
+    Drop contact_phone from sales.daily_branch_margin through a Flyway migration, so the live table matches its
+    definition again. Add a check task to pos_branch_margin_daily that fails the run if any table in the sales dataset
+    has a column whose name contains "phone". The check is a backstop: a column under another name would still pass it.
+  suggested_change: |
+    --- /dev/null
+    +++ b/bigquery_tables/migrations/V<next>__sales_daily_branch_margin_drop_contact_phone.sql
+    @@ -0,0 +1,2 @@
+    +-- Business rule customer-phone-not-in-gold-or-exports: no phone column in the sales dataset (governance finding 9b2d6e41).
+    +ALTER TABLE sales.daily_branch_margin DROP COLUMN IF EXISTS contact_phone;
+    --- a/dags/pos_branch_margin_daily.py
+    +++ b/dags/pos_branch_margin_daily.py
+    @@ -143,8 +143,17 @@
+             location=LOCATION,
+         )
+    +    # Business rule customer-phone-not-in-gold-or-exports: fail the run if a gold table has a phone column.
+    +    # Reads column names only (INFORMATION_SCHEMA), never rows.
+    +    check_no_phone_in_gold = BigQueryCheckOperator(
+    +        task_id="check_no_phone_in_gold",
+    +        sql="SELECT COUNT(*) = 0 FROM `atlantean-land-415108.sales.INFORMATION_SCHEMA.COLUMNS` WHERE REGEXP_CONTAINS(LOWER(column_name), r'phone')",
+    +        use_legacy_sql=False,
+    +        location=LOCATION,
+    +    )
+
+         waits = [wait_for_pos_ruh, wait_for_pos_jed, wait_for_pos_dmm, wait_for_products]
+         is_scheduled_run >> waits
+         waits >> process_dates
+    -    process_dates >> [export_margin_to_s3, export_stock_alerts_to_s3, check_transaction_id_unique]
+    +    process_dates >> [export_margin_to_s3, export_stock_alerts_to_s3, check_transaction_id_unique, check_no_phone_in_gold]
+  manual_steps:
+    - >-
+      Find out who added contact_phone and whether it's still needed. In the Cloud Console, open Logs Explorer for project
+      atlantean-land-415108 and filter on BigQuery admin activity for the table, for example
+      resource.type="bigquery_dataset" AND protoPayload.metadata.tableChange.table.tableName="projects/atlantean-land-415108/datasets/sales/tables/daily_branch_margin".
+      The column description says it was added for a test. Confirm that with whoever ran it.
+    - >-
+      Open a Pipeline request for pos-branch-margin-daily that quotes the rule ("Customer phone numbers never reach the
+      gold tables or the AWS exports.") and this finding (governance/findings/rules/9b2d6e41.yaml), asking for the
+      suggested change: the drop migration and the check_no_phone_in_gold task. The CI/CD agent deploys the migration.
+    - >-
+      If the column must go before that request is merged, a person allowed to change the sales dataset runs, after the
+      data owner agrees:
+      bq query --use_legacy_sql=false --project_id=atlantean-land-415108 'ALTER TABLE `atlantean-land-415108.sales.daily_branch_margin` DROP COLUMN IF EXISTS contact_phone'
+      The migration's IF EXISTS keeps it safe to run afterwards.
+    - >-
+      After the drop, BigQuery time travel (up to 7 days) and fail-safe (7 more days) still hold earlier versions of the
+      table with the column. Decide with the data owner whether that's acceptable, or recreate the table from a copy
+      without the column.
+    - >-
+      A person with data access checks whether any copy, view or ad-hoc table made from sales.daily_branch_margin since the
+      column was added carries it, and removes it. Then confirm at the next Sensitive Data Protection profile of the table
+      that PHONE_NUMBER is gone.
+  next_step: Open a Pipeline request for pos-branch-margin-daily that quotes the rule customer-phone-not-in-gold-or-exports and finding 9b2d6e41; the pipeline builder adds the drop migration and the check task.
+alternatives:
+  - >-
+    If the column is a deliberate, short-lived test, a person drops it (manual step 3) and closes this PR's finding with a
+    comment saying so. No pipeline change is then needed, but nothing stops the next column like it. The check task
+    is what would.
+  - >-
+    Until it's dropped, at least add a policy tag to sales.daily_branch_margin.contact_phone, so only approved readers see
+    it (the BigQuery guide's "Protecting sensitive data" steps).
+  - If the interpretation is wrong, comment "@claude <correction>" on the PR.
+history:
+  - at: "2026-12-11T14:24:13Z"
+    note: Found by the rules check after the live schema and Sensitive Data Protection's profile of the table changed.

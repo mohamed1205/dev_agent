@@ -2,8 +2,9 @@
 pipeline: pos-branch-margin-daily
 files_sha256: f25a67bd19c29be2bbff28655c5fce9a66ccc80412a11712a8d409275f4016b8
 rules_sha256: c6b85ef80c646bf1aa1e24f80031daf1e93cb63f34503669a50130ad8c6b1ece
-checks_sha256: bf2a0e95c109db785e6ea981382e140a98650a3bac4d1b323840cb6bb9161b24
-verified_at: "2026-12-05T14:39:35Z"
+checks_sha256: a4e8248661e16de1fd16d8a89ad1c6f187e20e431682fc268eaa79af063fb12a
+schema_sha256: 9394ca2abd543597dd7f95129275b5d1f198d94b4d050130f7662c3a12d9f2ee
+verified_at: "2026-12-11T14:24:13Z"
 rules:
   - rule: pos-transaction-id-unique
     status: met
@@ -148,9 +149,25 @@ rules:
           - file: dags/sql/pos_branch_margin_daily/process_dates.sql
             line: 159
             note: A repeated sku in one snapshot fails the date, so the ordering per sku and day is unambiguous.
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 300
+            note: >-
+              Dataplex scan sales-dim-product-dq has an unnamed uniqueness check on sku (key sku/uniqueness_expectation/uniqueness)
+              that failed on "2026-12-05T13:47:38.993447865Z" (pass ratio 0.86). It isn't counted against this rule: the rule allows
+              several versions per sku and asks for one current version, so repeated skus across versions are expected, and a
+              unique-kind check doesn't match this custom rule (Dataplex guide). The scan's row filter can't be read. If it
+              limits the check to is_current = TRUE, the failure means two current versions of a sku and this rule would be unmet.
+              A person should confirm in the scan's settings.
 
   - rule: daily-branch-margin-row-per-branch-day
     status: met
+    data_checks:
+      - scan: sales-daily-branch-margin-dq
+        rule: branch_code/non_null_expectation/completeness
+        object: atlantean-land-415108.sales.daily_branch_margin
+        column: branch_code
+        passed: true
+        last_run: "2026-12-05T13:47:41.872215872Z"
     steps:
       - step: process_dates (typing)
         column: branch_code
@@ -209,18 +226,45 @@ rules:
             note: The export selects the alerts as written. The S3 copy (dags/pos_branch_margin_daily.py line 128) doesn't change them.
 
   - rule: customer-phone-not-in-gold-or-exports
-    status: met
+    status: unmet
+    finding: 9b2d6e41
+    data_classes:
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        classes: [PHONE_NUMBER]
+        catalog: sdp-dev
+        profiled: "2026-12-10T16:36:55.762390Z"
     steps:
-      - step: process_dates (gold tables)
+      - step: live table sales.daily_branch_margin (outside the repo's code)
+        column: contact_phone
+        verdict: violated
+        evidence:
+          - file: bigquery_tables/sales/daily_branch_margin.sql
+            line: 1
+            note: >-
+              The live table has a column contact_phone STRING NULLABLE with no policy tag. It isn't in this definition, any
+              migration, the pipeline's SQL or the spec (schema drift, finding 3eb880b2). Sensitive Data Protection profiled the
+              table on "2026-12-10T16:36:55.762390Z" and found PHONE_NUMBER in it. Its column profiles couldn't be read, so the
+              column holding it isn't confirmed. contact_phone is the only column whose name fits.
+      - step: process_dates (gold margin)
+        column: contact_phone
+        verdict: at_risk
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 403
+            note: >-
+              The MERGE sets only the margin columns and provenance on matched rows, so whatever was written to contact_phone
+              outside the pipeline survives every rebuild. Inserted rows get NULL. Nothing in the pipeline drops the extra column
+              or fails the run when the gold table has a column its definition lacks (the DDL is CREATE TABLE IF NOT EXISTS).
+      - step: process_dates (gold tables, repo code)
         column: customer_phone
-        verdict: enforced
+        verdict: preserved
         evidence:
           - file: dags/sql/pos_branch_margin_daily/process_dates.sql
             line: 346
-            note: day_sales lists its columns explicitly, without customer_phone. dim_product reads only raw_pos.products (line 266), and the alerts read only staging quantities and inventory (lines 421 and 434). There's no SELECT * anywhere.
+            note: day_sales lists its columns explicitly, without customer_phone. dim_product reads only raw_pos.products (line 266), and the alerts read only staging quantities and inventory (lines 421 and 434). There's no SELECT * anywhere, so the pipeline's own code doesn't carry the staging phone into gold.
           - file: bigquery_tables/sales/daily_branch_margin.sql
             line: 1
-            note: None of the sales DDLs (daily_branch_margin, dim_product, stock_cover_alerts) has a phone column. The live schema of the sales dataset (bigquery-dev/schema.json) has none either.
+            note: None of the sales DDLs (daily_branch_margin, dim_product, stock_cover_alerts) has a phone column. The live schema of dim_product and stock_cover_alerts has none either.
       - step: process_dates (exports)
         column: customer_phone
         verdict: enforced
@@ -239,6 +283,11 @@ rules:
   - rule: customer-phone-not-in-staging
     status: unmet
     finding: f46ae284
+    data_classes:
+      - object: atlantean-land-415108.stg_pos.pos_transactions
+        classes: [PHONE_NUMBER]
+        catalog: sdp-dev
+        profiled: "2026-12-11T13:31:15.607166Z"
     steps:
       - step: process_dates (typing)
         column: customer_phone
@@ -263,3 +312,6 @@ rules:
           - file: bigquery_tables/stg_pos/pos_transactions.sql
             line: 13
             note: Re-checked 2026-12-05. The code and DDL are unchanged since the last verification (same files_sha256). The live schema still has customer_phone (NULLABLE, no policy tag) and no customer_key, so the rule's example (a phone in raw_pos becomes a 64-hex customer_key in staging) can't hold.
+          - file: bigquery_tables/stg_pos/pos_transactions.sql
+            line: 13
+            note: Re-checked 2026-12-11. Same files and live schema. Sensitive Data Protection discovery now profiles the table and found PHONE_NUMBER in it on "2026-12-11T13:31:15.607166Z", so the data confirms what the code shows.
