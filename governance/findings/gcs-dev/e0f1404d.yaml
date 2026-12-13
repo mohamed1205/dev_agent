@@ -1,0 +1,56 @@
+id: e0f1404d
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-13T12:46:36Z"
+summary: >-
+  The service account terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com has admin on
+  gs://atlantean-land-415108-dev-data through default grants: its project Owner role, which the bucket's
+  projectOwner legacy owner bindings turn into bucket and object owner. Not added to the baseline.
+subject:
+  principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+  resource: gs://atlantean-land-415108-dev-data
+  access: admin
+  via:
+    - bucket grant roles/storage.legacyBucketOwner to projectOwner:atlantean-land-415108, which means every holder of roles/owner
+    - bucket grant roles/storage.legacyObjectOwner to projectOwner:atlantean-land-415108, which means every holder of roles/owner
+    - project atlantean-land-415108 role roles/owner
+evidence:
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy / describe, detect step)
+    result: >-
+      Uniform bucket-level access is on. The bucket's own policy holds only the default convenience bindings
+      to projectEditor, projectOwner and projectViewer of atlantean-land-415108. No public member.
+  - check: .agent-tmp/governance/rows/gcs-dev.json (detect step's access rows)
+    result: >-
+      Admin through the bucket's two legacy owner grants to projectOwner (a default grant: every project
+      Owner is a bucket and object owner) and project roles/owner. Flags: service-account, default-grant.
+  - check: >-
+      pa logs gcs-dev --filter 'logName:"cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="storage.googleapis.com"
+      AND protoPayload.methodName="storage.setIamPermissions" AND protoPayload.resourceName:"buckets/atlantean-land-415108-dev-data"' --since 30d --limit 20
+    result: >-
+      No bucket IAM changes in the 30 days before "2026-12-13T12:46:36Z". Who made this account a project
+      Owner, and when, was not looked up (project audit events were not read in this run).
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether its files hold personal data is not checked.
+risk:
+  level: high
+  why: >-
+    A service account with project Owner can read, overwrite and delete every file in the bucket and change
+    any IAM in the project. Its name suggests it runs Terraform, which needs to manage infrastructure but
+    rarely needs to read data files. Anyone holding a key for it, or allowed to impersonate it, has the same
+    reach. Whether it has user-managed keys, and who can impersonate it, was not checked. Note that while it
+    stays a project Owner it can grant itself bucket access again, so removing only the bucket path is weak.
+proposal: revoke
+remediation:
+  summary: >-
+    Replace project Owner on terrafor-dev with the narrower roles Terraform needs for the resources it
+    manages, and remove the bucket's projectOwner legacy owner bindings so owners don't reach the files by
+    default.
+  manual_steps:
+    - "Check what Terraform manages with this account (the Terraform code is not in this repo) and list the roles it needs; check its keys with: gcloud iam service-accounts keys list --iam-account=terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --managed-by=user"
+    - "Remove the bucket's default Owner bindings (this removes them for every project Owner, including user:moustaf40m@gmail.com; owners can still re-grant themselves): gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectOwner:atlantean-land-415108 --role=roles/storage.legacyBucketOwner"
+    - "gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectOwner:atlantean-land-415108 --role=roles/storage.legacyObjectOwner"
+    - "Project-wide (affects everything in atlantean-land-415108): after granting the narrower roles, gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --role=roles/owner"
+alternatives:
+  - "To keep this access, a person comments on the PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/gcs-dev.yaml with that reason and a link to the comment."
