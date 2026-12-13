@@ -1,21 +1,15 @@
 # The business rules in business_logic.md, as interpreted by the governance agent. A person confirms
 # them by merging the PR; correct an interpretation with "@claude <correction>" on that PR.
 source: business_logic.md
-source_sha256: c6b85ef80c646bf1aa1e24f80031daf1e93cb63f34503669a50130ad8c6b1ece
+source_sha256: c459bad2ec4a60c2521912ed57623a9034b440a30317e9648419696835054e1a
 rules:
   - id: pos-transaction-id-unique
-    text: "transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging, gold"
+    text: "transaction_id is unique in stg_pos.pos_transactions: a re-sent file never counts twice. Applies to: staging"
     kind: unique
     applies_to:
       - object: atlantean-land-415108.stg_pos.pos_transactions
         column: transaction_id
         layer: staging
-      - object: atlantean-land-415108.sales.daily_branch_margin
-        column: transaction_count
-        layer: gold
-      - object: atlantean-land-415108.sales.daily_branch_margin
-        column: revenue_sar
-        layer: gold
     parameters:
       key: [transaction_id]
     examples:
@@ -27,8 +21,9 @@ rules:
     status: active
     question: >-
       The example has two input rows (one per file) and expects one sale. I recorded it as "kept", meaning the
-      transaction reaches stg_pos.pos_transactions exactly once (the rule is uniqueness), and the gold margin
-      counts it once. If you expected something else, such as the run failing on a repeat, say so on the PR.
+      transaction reaches stg_pos.pos_transactions exactly once (the rule is uniqueness). The rule now applies to
+      staging only, so the gold columns (sales.daily_branch_margin transaction_count and revenue_sar) are no longer
+      checked against it. If you expected something else, such as the run failing on a repeat, say so on the PR.
 
   - id: sale-cost-product-version-on-date
     text: "A sale's cost uses the product version valid on its transaction_date. Applies to: gold"
