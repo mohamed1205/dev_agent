@@ -1,0 +1,75 @@
+id: 22c3df48
+kind: unneeded_access
+group: access-fit-c-poc-composer-atlantean-land-415108-iam-gserviceaccount-com
+created_at: "2026-12-13T14:10:27Z"
+summary: >-
+  The Composer service account dsc-poc-composer@ has admin on the bucket gs://atlantean-land-415108-dev-data through the
+  project-wide roles roles/storage.admin and roles/composer.worker; the pipeline that uses it (pos-branch-margin-daily)
+  needs write only.
+subject:
+  principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+  resource: gs://atlantean-land-415108-dev-data
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/composer.worker
+    - project atlantean-land-415108 role roles/storage.admin
+  account: atlantean-land-415108
+  tools: [composer-dev, gcs-dev]
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: .agent-tmp/governance/work/access-fit-c-poc-composer-atlantean-land-415108-iam-gserviceaccount-com.json (detect step)
+    result: >-
+      Item unneeded: resource gs://atlantean-land-415108-dev-data, access admin, needed write, via project roles
+      roles/composer.worker and roles/storage.admin, review true, unused_since empty.
+  - check: .agent-tmp/governance/rows/gcs-dev.json (access row 660f511b)
+    result: >-
+      Admin through two project roles, roles/composer.worker and roles/storage.admin (no bucket binding of its own):
+      inherited from the project, not given on the bucket. Flags service-account. The access row carries no scanner
+      holds.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml (sources, targets and steps)
+    result: >-
+      The pipeline reads retail/*/ files (POS, products, promotions, inventory; the spec says the POS files hold
+      customer_phone, personal data), waits on them with sensors, and writes Parquet exports under
+      finance/daily_branch_margin/ and exports/stock_alerts/, which the S3 copy steps then read. That is read and write
+      on objects; the spec gives no reason for admin (changing the bucket or who can reach it). The spec's own listing
+      shows other top-level prefixes (agent-test/, demo/, exports/, pos/) that no spec here names.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy)
+    result: >-
+      The service account holds roles/bigquery.admin, roles/composer.admin, roles/composer.worker,
+      roles/secretmanager.admin and roles/storage.admin on project atlantean-land-415108, with no conditions.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/unused.json (IAM Recommender)
+    result: >-
+      Not checked: the IAM Recommender couldn't be read (the detector's note asks whether
+      recommender.googleapis.com is on and recommender.iamPolicyRecommendations.list is in the detector role). There is
+      no signal on which of the roles' permissions are used.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), last 30 days
+    result: >-
+      No event in the last 30 days shows a binding change for this service account. The roles were already in place on
+      "2026-11-28T15:36:14Z" (the pipeline spec's own IAM check), so they were granted earlier; who granted them and when
+      is not shown. The bucket's own IAM change events (storage.setIamPermissions) were not read in this run, as the
+      access comes from project roles.
+risk:
+  level: low
+  why: >-
+    Low as the task rates a review item: the pipeline does need to read and write here, and there is no unused signal.
+    The excess is admin over write on a bucket the spec says receives personal data (customer_phone in the POS files).
+    roles/storage.admin reaches every bucket in the project and lets the identity change who can reach them, including
+    making a bucket public. Anyone who can run code in the Composer environment acts as this identity.
+proposal: review
+remediation:
+  summary: >-
+    A person confirms whether anything run by dsc-poc-composer@ needs more than object read and write on this bucket
+    (managing the bucket, its settings or its access). Two roles give the access, and they differ: roles/storage.admin
+    is a broad grant that could be replaced by a narrower one on this bucket, while roles/composer.worker is the role
+    the Composer environment itself needs to run, and removing it would break the environment. Even with
+    roles/storage.admin gone, roles/composer.worker still gives object access across the project's buckets. Confirm
+    which buckets that covers, from the role's permissions in the IAM docs. This is compared with what the spec
+    declares, not with what the job really does.
+  manual_steps:
+    - "Confirm with the DAG owners whether any DAG deployed to Composer environment composer-agent but not in this repo uses this bucket's other prefixes (agent-test/, demo/, exports/customer_orders/, pos/) or changes the bucket's settings or IAM."
+    - "Check the bucket's admin activity audit log (cloudaudit.googleapis.com%2Factivity, serviceName storage.googleapis.com, resourceName containing buckets/atlantean-land-415108-dev-data) for storage.setIamPermissions, bucket updates or deletes made by dsc-poc-composer@ over the last 90 days."
+    - "Confirm which other buckets in the project roles/storage.admin gives this identity, and whether any DAG needs them, including the Composer environment's own bucket, which roles/composer.worker already covers."
+    - "If object read and write is enough, comment on this PR; the next governance run proposes a narrower grant on this bucket and the revoke of roles/storage.admin (never roles/composer.worker)."
+  next_step: 'Comment the outcome on the PR. An "@claude this access is approved: <reason>" comment keeps it.'
+alternatives:
+  - "Keep it: a person comments \"@claude this access is approved: <reason>\" on the PR."

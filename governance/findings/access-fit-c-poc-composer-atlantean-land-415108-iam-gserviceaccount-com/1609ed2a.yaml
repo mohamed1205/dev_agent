@@ -1,0 +1,67 @@
+id: 1609ed2a
+kind: unneeded_access
+group: access-fit-c-poc-composer-atlantean-land-415108-iam-gserviceaccount-com
+created_at: "2026-12-13T14:10:27Z"
+summary: >-
+  The Composer service account dsc-poc-composer@ has admin on the gold dataset atlantean-land-415108.sales through the
+  project-wide role roles/bigquery.admin; the pipeline that uses it (pos-branch-margin-daily) needs write only.
+subject:
+  principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+  resource: atlantean-land-415108.sales
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/bigquery.admin
+  account: atlantean-land-415108
+  tools: [composer-dev, bigquery-dev]
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: .agent-tmp/governance/work/access-fit-c-poc-composer-atlantean-land-415108-iam-gserviceaccount-com.json (detect step)
+    result: >-
+      Item unneeded: resource atlantean-land-415108.sales, access admin, needed write, via project role
+      roles/bigquery.admin, review true, unused_since empty.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (access row f428adb3)
+    result: >-
+      Admin through the project role roles/bigquery.admin only (no dataset grant of its own): inherited from the
+      project, not given on the dataset. Flags service-account. The scanner reports nothing it holds (holds empty).
+      sales is the gold layer (conventions.yaml: gold is "<domain>").
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml (targets and step process_dates)
+    result: >-
+      The step merges sales.dim_product, sales.daily_branch_margin and sales.stock_cover_alerts, reads them, and exports
+      the margin and alerts to Parquet. That is write. The tables are created by Flyway migrations (instance
+      flyway-dev), not by the DAG.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy)
+    result: >-
+      The service account holds roles/bigquery.admin, roles/composer.admin, roles/composer.worker,
+      roles/secretmanager.admin and roles/storage.admin on project atlantean-land-415108, with no conditions.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/unused.json (IAM Recommender)
+    result: >-
+      Not checked: the IAM Recommender couldn't be read (the detector's note asks whether
+      recommender.googleapis.com is on and recommender.iamPolicyRecommendations.list is in the detector role). There is
+      no signal on which of the role's permissions are used.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), last 30 days
+    result: >-
+      No event in the last 30 days shows a binding change for this service account. The roles were already in place on
+      "2026-11-28T15:36:14Z" (the pipeline spec's own IAM check), so they were granted earlier; who granted them and when
+      is not shown.
+risk:
+  level: low
+  why: >-
+    Low as the task rates a review item: the pipeline does need to write here, and there is no unused signal. Of the
+    four datasets this one matters most: admin on gold lets the identity delete what reports and people use and change
+    who can reach it, beyond the write the pipeline needs. It comes from a project-wide role. Anyone who can run code
+    in the Composer environment acts as this identity.
+proposal: review
+remediation:
+  summary: >-
+    A person confirms whether anything run by dsc-poc-composer@ needs more than write on sales (creating or deleting
+    tables, changing dataset settings or access). If not, write is enough, and the project role roles/bigquery.admin
+    could be replaced by narrower grants. This is compared with what the spec declares, not with what the job really
+    does.
+  manual_steps:
+    - "Confirm that the sales tables are created and changed only by the Flyway migrations (flyway-dev, its own identity), not by the DAG or by anything else running as dsc-poc-composer@."
+    - "Confirm with the DAG owners that no DAG deployed to Composer environment composer-agent but not in this repo uses sales in other ways."
+    - "Check the BigQuery admin activity audit log (cloudaudit.googleapis.com%2Factivity, serviceName bigquery.googleapis.com, resourceName containing datasets/sales) for dataset or table create, delete or setIamPolicy calls made by dsc-poc-composer@ over the last 90 days."
+    - "If write is enough, comment on this PR; the next governance run proposes the narrower grants and the revoke of the project role."
+  next_step: 'Comment the outcome on the PR. An "@claude this access is approved: <reason>" comment keeps it.'
+alternatives:
+  - "Keep it: a person comments \"@claude this access is approved: <reason>\" on the PR."

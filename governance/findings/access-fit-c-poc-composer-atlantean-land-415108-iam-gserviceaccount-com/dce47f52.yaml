@@ -1,0 +1,67 @@
+id: dce47f52
+kind: unneeded_access
+group: access-fit-c-poc-composer-atlantean-land-415108-iam-gserviceaccount-com
+created_at: "2026-12-13T14:10:27Z"
+summary: >-
+  The Composer service account dsc-poc-composer@ has admin on the BigQuery dataset
+  atlantean-land-415108.dev_raw through the project-wide role roles/bigquery.admin, but no pipeline spec or
+  lineage record says any pipeline needs it at all.
+subject:
+  principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+  resource: atlantean-land-415108.dev_raw
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/bigquery.admin
+  account: atlantean-land-415108
+  tools: [composer-dev, bigquery-dev]
+evidence:
+  - check: .agent-tmp/governance/work/access-fit-c-poc-composer-atlantean-land-415108-iam-gserviceaccount-com.json (detect step)
+    result: >-
+      Item unneeded: resource atlantean-land-415108.dev_raw, access admin, needed none, via project role
+      roles/bigquery.admin, review true, unused_since empty. The identity runs the DAGs of orchestrator composer-dev.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (access row 3bf725e1)
+    result: >-
+      Admin through the project role roles/bigquery.admin only (no dataset grant of its own), so it is inherited
+      from the project, not given on the dataset. Flags service-account. The scanner reports nothing it holds
+      (holds empty).
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy)
+    result: >-
+      The service account holds roles/bigquery.admin, roles/composer.admin, roles/composer.worker,
+      roles/secretmanager.admin and roles/storage.admin on project atlantean-land-415108, with no conditions.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml, governance/lineage/records/ and a repo search for dev_raw
+    result: >-
+      The only pipeline spec (pos-branch-margin-daily) reads and writes raw_pos, stg_pos, sales and
+      gs://atlantean-land-415108-dev-data; it never names dev_raw. There are no lineage records. dev_raw appears only in
+      .platform-agents/tools.yaml and governance/glossary/bigquery-dev.yaml, not in any DAG or SQL.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/unused.json (IAM Recommender)
+    result: >-
+      Not checked: the IAM Recommender couldn't be read (the detector's note asks whether
+      recommender.googleapis.com is on and recommender.iamPolicyRecommendations.list is in the detector role). So
+      there is no signal on whether this access is used.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), last 30 days
+    result: >-
+      No event in the last 30 days shows a binding change for this service account. The roles were already in place on
+      "2026-11-28T15:36:14Z" (the pipeline spec's own IAM check), so they were granted earlier; who granted them and when
+      is not shown. Several SetIamPolicy events by user:moustaf40m@gmail.com (latest "2026-12-11T15:44:17Z") have an
+      empty policyDelta, so what they changed can't be told from them.
+risk:
+  level: low
+  why: >-
+    Low as the task rates a review item: there is no unused signal to back a revoke. Even so, the access is admin on a
+    dataset no pipeline here declares, and it comes from a project-wide role that also reaches every other dataset in
+    the project, including ones created later. Admin lets the identity read, change and delete the data and change who
+    can reach the dataset. Anyone who can run code in the Composer environment (any DAG) acts as this identity.
+proposal: review
+remediation:
+  summary: >-
+    A person confirms whether anything run by dsc-poc-composer@ needs dev_raw (a DAG outside this repo, a manual job,
+    an older test). If nothing does, the access should go. Because it comes from roles/bigquery.admin at project level,
+    removing it means replacing that role with narrower ones, which a later revoke proposal would spell out.
+  manual_steps:
+    - "Confirm with the DAG owners whether any DAG deployed to Composer environment composer-agent (us-east4) but not in this repo reads or writes atlantean-land-415108.dev_raw. The deployed DAGs folder can't be listed by the agents."
+    - "Check recent use: in the console, BigQuery > Monitoring or the INFORMATION_SCHEMA.JOBS_BY_PROJECT view (run by a person with access), filter jobs by user_email dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com and referenced dataset dev_raw over the last 90 days."
+    - "Optionally turn on the IAM Recommender for the project (enable recommender.googleapis.com and add recommender.iamPolicyRecommendations.list to the detector's role) so later runs can say whether the role's permissions are used."
+    - "If nothing needs it, comment on this PR; the next governance run proposes the revoke (replacing the project role with narrower grants)."
+  next_step: 'Comment the outcome on the PR. An "@claude this access is approved: <reason>" comment keeps it.'
+alternatives:
+  - "Keep it: a person comments \"@claude this access is approved: <reason>\" on the PR."
