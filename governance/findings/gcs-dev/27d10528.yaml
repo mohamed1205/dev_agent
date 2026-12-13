@@ -1,0 +1,57 @@
+id: 27d10528
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-13T12:46:36Z"
+summary: >-
+  The Google APIs service agent (537298433453@cloudservices.gserviceaccount.com) has admin on
+  gs://atlantean-land-415108-dev-data only through default grants: its project Editor role, which the
+  bucket's projectEditor legacy owner bindings turn into bucket and object owner. Not added to the baseline.
+subject:
+  principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+  resource: gs://atlantean-land-415108-dev-data
+  access: admin
+  via:
+    - bucket grant roles/storage.legacyBucketOwner to projectEditor:atlantean-land-415108, which means every holder of roles/editor
+    - bucket grant roles/storage.legacyObjectOwner to projectEditor:atlantean-land-415108, which means every holder of roles/editor
+    - project atlantean-land-415108 role roles/editor
+evidence:
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy / describe, detect step)
+    result: >-
+      Uniform bucket-level access is on. The bucket's own policy holds only the default convenience bindings:
+      legacyBucketOwner and legacyObjectOwner to projectEditor and projectOwner of atlantean-land-415108,
+      legacyBucketReader and legacyObjectReader to projectViewer. No public member.
+  - check: .agent-tmp/governance/rows/gcs-dev.json (detect step's access rows)
+    result: >-
+      Admin through the bucket's two legacy owner grants to projectEditor (a default grant) and project
+      roles/editor. No direct grant to this account on the bucket. Flags: service-account, default-grant.
+  - check: >-
+      pa logs gcs-dev --filter 'logName:"cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="storage.googleapis.com"
+      AND protoPayload.methodName="storage.setIamPermissions" AND protoPayload.resourceName:"buckets/atlantean-land-415108-dev-data"' --since 30d --limit 20
+    result: >-
+      No bucket IAM changes in the 30 days before "2026-12-13T12:46:36Z". The bucket paths are the defaults
+      Cloud Storage adds at bucket creation; Google grants this account project Editor when the project is
+      created.
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether its files hold personal data is not checked.
+risk:
+  level: low
+  why: >-
+    This is a Google-managed service agent that Google services (for example managed instance groups and
+    Deployment Manager) act as; nobody in the project can create keys for it or run code as it directly.
+    Its bucket access is a side effect of the default projectEditor bindings, which people rarely know
+    give every Editor owner rights on the bucket's files. Google warns against removing its project Editor
+    role, because that breaks those services.
+proposal: revoke
+remediation:
+  summary: >-
+    Do not touch the service agent's project Editor role. Remove the bucket's projectEditor legacy owner
+    bindings, which removes this account's bucket access together with every other Editor's (see finding
+    e9787e20, which uses the same steps); or approve it as a Google-managed default.
+  manual_steps:
+    - "Remove the bucket's default Editor bindings (this removes them for every holder of roles/editor; dsc-poc-composer keeps its access through its own project roles/storage.admin): gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectEditor:atlantean-land-415108 --role=roles/storage.legacyBucketOwner"
+    - "gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectEditor:atlantean-land-415108 --role=roles/storage.legacyObjectOwner"
+    - "Do not remove roles/editor from serviceAccount:537298433453@cloudservices.gserviceaccount.com at project level."
+alternatives:
+  - "To keep this access, a person comments on the PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/gcs-dev.yaml with that reason and a link to the comment. Approval is reasonable here if the projectEditor bindings stay for other reasons."

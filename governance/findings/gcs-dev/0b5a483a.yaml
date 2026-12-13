@@ -1,0 +1,59 @@
+id: 0b5a483a
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-13T12:46:36Z"
+summary: >-
+  The user moustaf40m@gmail.com has admin on gs://atlantean-land-415108-dev-data through default grants:
+  their project Owner role, which the bucket's projectOwner legacy owner bindings turn into bucket and
+  object owner. Not added to the baseline.
+subject:
+  principal: user:moustaf40m@gmail.com
+  resource: gs://atlantean-land-415108-dev-data
+  access: admin
+  via:
+    - bucket grant roles/storage.legacyBucketOwner to projectOwner:atlantean-land-415108, which means every holder of roles/owner
+    - bucket grant roles/storage.legacyObjectOwner to projectOwner:atlantean-land-415108, which means every holder of roles/owner
+    - project atlantean-land-415108 role roles/owner
+evidence:
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy / describe, detect step)
+    result: >-
+      Uniform bucket-level access is on. The bucket's own policy holds only the default convenience bindings
+      to projectEditor, projectOwner and projectViewer of atlantean-land-415108. No public member.
+  - check: .agent-tmp/governance/rows/gcs-dev.json (detect step's access rows)
+    result: >-
+      Admin through the bucket's two legacy owner grants to projectOwner (a default grant) and project
+      roles/owner. Flags: default-grant. Not flagged external, because .platform-agents/config.yaml lists
+      gmail.com under governance.internal_domains.
+  - check: >-
+      pa logs gcs-dev --filter 'logName:"cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName="storage.googleapis.com"
+      AND protoPayload.methodName="storage.setIamPermissions" AND protoPayload.resourceName:"buckets/atlantean-land-415108-dev-data"' --since 30d --limit 20
+    result: >-
+      No bucket IAM changes in the 30 days before "2026-12-13T12:46:36Z". Who made this user a project
+      Owner, and when, was not looked up.
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether its files hold personal data is not checked.
+risk:
+  level: medium
+  why: >-
+    A personal (consumer) Google account is a project Owner, and so by default an owner of every file in the
+    bucket: it can read, overwrite and delete them and change the bucket's IAM. A consumer account is outside
+    any organisation's sign-in and MFA policies. It is likely the project's own administrator, but that was
+    not checked. Listing gmail.com as an internal domain means any gmail account counts as internal, so the
+    external flag will never catch a stranger's gmail account either.
+proposal: revoke
+remediation:
+  summary: >-
+    Remove the bucket's projectOwner legacy owner bindings (the same steps as finding e0f1404d), so being a
+    project Owner no longer means owning the files by default; give the person an explicit bucket role only
+    if they need the files. While the user stays a project Owner they can re-grant themselves, so approval
+    may be the realistic outcome.
+  manual_steps:
+    - "Confirm who uses moustaf40m@gmail.com and whether they need the bucket's files day to day."
+    - "Remove the bucket's default Owner bindings (this removes them for every project Owner, including terrafor-dev): gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectOwner:atlantean-land-415108 --role=roles/storage.legacyBucketOwner"
+    - "gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectOwner:atlantean-land-415108 --role=roles/storage.legacyObjectOwner"
+    - "If they need the files, grant only that: gcloud storage buckets add-iam-policy-binding gs://atlantean-land-415108-dev-data --member=user:moustaf40m@gmail.com --role=roles/storage.objectViewer (or objectUser for write)"
+    - "Separately, review governance.internal_domains in .platform-agents/config.yaml (a person's PR): with gmail.com listed, no gmail principal is ever flagged external."
+alternatives:
+  - "To keep this access, a person comments on the PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/gcs-dev.yaml with that reason and a link to the comment."
