@@ -1,0 +1,48 @@
+id: 38da0c18
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-13T12:42:40Z"
+summary: >-
+  The service account terrafor-dev administers atlantean-land-415108.dev_raw because it holds the project's
+  Owner role: the dataset's default projectOwners grant gives every Owner admin. Held out of the first
+  baseline (default grant, admin on a dataset the detect step counts as gold).
+subject:
+  principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+  resource: atlantean-land-415108.dev_raw
+  access: admin
+  via:
+    - "dataset grant OWNER to special:projectOwners, which means every holder of roles/owner"
+    - "project atlantean-land-415108 role roles/owner"
+evidence:
+  - check: "Access row 38da0c18 (.agent-tmp/governance/work/access-bigquery-dev.json, detect step, first baseline)"
+    result: "admin via the dataset's projectOwners entry (every holder of roles/owner) and project role roles/owner; flags service-account, default-grant; held back as risky: default-grant, admin on gold."
+  - check: "Dataset ACL of atlantean-land-415108.dev_raw (.agent-tmp/governance/raw/instances/bigquery-dev/access.json)"
+    result: "Entries special:projectWriters, special:projectOwners, special:projectReaders (default grants), maint-deploy (WRITER), user:moustaf40m@gmail.com (OWNER). This account is not named: it gets in through projectOwners."
+  - check: "The repo (grep for terrafor-dev)"
+    result: "Nothing in the repo names it. Its name suggests a Terraform deployment account; what it manages wasn't found here."
+  - check: "pa logs bigquery-dev, project SetIamPolicy events, and dataset access changes, last 30 days"
+    result: "No event records a roles/owner binding for it; 8 project changes by moustaf40m@gmail.com carry an empty policyDelta, so what they changed isn't in the log. No change to dev_raw's grants. When it got Owner was not determined."
+  - check: "Tables of dev_raw (schema.json); tools.yaml; conventions.yaml layers"
+    result: "Tables flyway_schema_history and orders, no policy tags. dev_raw is Flyway's history_schema. The detect step counts it as gold (its name matches neither raw_<domain> nor stg_<domain>); its real layer is for a person to confirm."
+  - check: "Scanner classification on the row (holds)"
+    result: "None reported for dev_raw in this run's input; whether the scanner profiles dev_raw was not checked here."
+risk:
+  level: high
+  why: >-
+    Owner is the broadest role in the project: through it this account administers every dataset and can
+    grant anyone anything, and anyone who can act as it (its keys, or the Terraform runs that use it) can
+    too. Admin on (what the conventions make) gold through a default grant.
+proposal: revoke
+remediation:
+  summary: >-
+    Replace the account's project Owner role with the narrower roles its Terraform needs. Removing the
+    dataset's projectOwners entry alone narrows dev_raw but leaves Owner everywhere else.
+  manual_steps:
+    - "Find what this account's Terraform manages (its state and code, outside this repo) and the roles that needs."
+    - "Grant those roles, for example: gcloud projects add-iam-policy-binding atlantean-land-415108 --member=serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --role=<role>"
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --role=roles/owner"
+    - "It loses Owner on the whole project, every service and dataset (also findings a033abd3, 189fd1ad, 91ddac67). Run its Terraform plan afterwards to confirm it still works."
+    - "Or, only for this dataset: bq show --format=prettyjson atlantean-land-415108:dev_raw > dataset.json; remove from \"access\" {\"role\": \"OWNER\", \"specialGroup\": \"projectOwners\"}; bq update --source dataset.json atlantean-land-415108:dev_raw. Every project Owner loses admin through that entry (user:moustaf40m@gmail.com keeps its own OWNER grant); the next governance run shows whether roles/owner still reaches the data on its own."
+  next_step: A person runs the steps, or approves the access by comment.
+alternatives:
+  - "Keep it: comment \"@claude this access is approved: <reason>\" on the PR, and the agent adds it to the baseline with that reason and a link to your comment."
