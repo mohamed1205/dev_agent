@@ -1,0 +1,71 @@
+id: ba687f9c
+kind: protection_gap
+group: macie-dev
+created_at: "2026-12-13T12:54:22Z"
+summary: >-
+  Macie's automated sensitive data discovery is off for AWS account 897729105732, so no S3 bucket in the account,
+  including the exports bucket pa-demo-exports-897729105732, is analysed for personal or confidential data
+subject:
+  account: "897729105732"
+  tools: [macie-dev, s3-dev]
+  resource: s3://pa-demo-exports-897729105732
+  rule: customer-phone-not-in-gold-or-exports
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: .agent-tmp/governance/work/protection-gaps-macie-dev.json (detect step)
+    result: >-
+      One gap, kind scanner_off, account 897729105732, for instance macie-dev. Checked at "2026-12-13T12:54:22Z".
+  - check: .agent-tmp/governance/raw/instances/macie-dev/classification.json (detect step)
+    result: >-
+      scanner.on is false and scanner.last_profiled is "": Macie reports automated discovery as off for the account
+      and holds no analysis time. No bucket is listed as analysed. Macie's configuration isn't read, so whether
+      Macie itself is enabled in the account (as opposed to only automated discovery) was not checked.
+  - check: .platform-agents/tools.yaml
+    result: >-
+      s3-dev lists pa-demo-exports-897729105732 as the only bucket pipelines read from or write to in this account.
+      Other buckets in the account, if any, aren't listed by any instance and were not checked.
+  - check: governance/findings/macie-dev/7b425d1b.yaml, governance/rules/rules.yaml
+    result: >-
+      Finding 7b425d1b (same PR) proposes having Macie analyse pa-demo-exports-897729105732, which receives the
+      daily Finance HQ and Operations exports from pos-branch-margin-daily; rule customer-phone-not-in-gold-or-exports
+      forbids customer phone numbers there. With automated discovery off, that bucket can't be analysed until
+      discovery is turned on, whatever its scope.
+risk:
+  level: medium
+  why: >-
+    With automated discovery off, nothing reports personal or confidential data arriving in the account's S3
+    buckets, including the exports bucket a business rule protects. Medium, not high: the export code selects
+    explicit business columns, and no access review shows the bucket public. Macie samples objects, so even with
+    discovery on, a bucket with nothing found isn't proof it's clean.
+proposal: turn_on_scanning
+remediation:
+  summary: >-
+    Turn on Macie's automated sensitive data discovery for account 897729105732. Macie bills for the objects it
+    analyses. Then finding 7b425d1b's steps decide whether the exports bucket is in its scope.
+  manual_steps:
+    - >-
+      In account 897729105732, confirm Macie itself is enabled (Amazon Macie console, or
+      aws macie2 get-macie-session). If it isn't, a person decides whether to enable it; that is a separate decision
+      with its own cost.
+    - >-
+      Check the current setting: aws macie2 get-automated-discovery-configuration. If the status is ENABLED
+      already, nothing needs doing here; say so on this PR.
+    - >-
+      Otherwise, a person allowed to change Macie's configuration runs:
+      aws macie2 update-automated-discovery-configuration --status ENABLED
+    - >-
+      Review Macie's estimated cost for the account (Macie console, Usage) after the first day: Macie bills for the
+      objects automated discovery analyses.
+    - >-
+      Then follow finding 7b425d1b's steps for pa-demo-exports-897729105732 (check it isn't excluded from the
+      classification scope).
+  next_step: A person turns on automated discovery after merging, then checks the exports bucket's scope.
+alternatives:
+  - >-
+    If automated discovery is off on purpose (for example, to avoid Macie's cost in a dev account), close this PR and
+    say why, or add the agent-ignore label to stop it for good. The S3 exports then have no data check against the
+    rule customer-phone-not-in-gold-or-exports.
+  - 'For questions, comment "@claude <question>" on this PR.'
+history:
+  - at: "2026-12-13T12:54:22Z"
+    note: Found by the daily detect step's protection gaps check for macie-dev (scanner_off).

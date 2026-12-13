@@ -19,9 +19,10 @@ evidence:
       s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet.
   - check: .agent-tmp/governance/raw/instances/macie-dev/classification.json (detect step)
     result: >-
-      scanner.on is true, but last_profiled is "" and no bucket is listed as analysed. Macie reports automated
-      discovery as on for account 897729105732 without a result for this bucket. Whether the bucket is excluded
-      or simply not reached yet can't be told: Macie's classification scope isn't read.
+      scanner.on is false and last_profiled is "", and no bucket is listed as analysed: Macie reports automated
+      discovery as off for account 897729105732 (finding ba687f9c, same PR). The bucket can't be analysed until
+      discovery is on. Whether it is also excluded from the classification scope can't be told: Macie's
+      classification scope isn't read.
   - check: .platform-agents/tools.yaml
     result: >-
       s3-dev lists pa-demo-exports-897729105732 as the bucket pipelines read from or write to, and glue-dev
@@ -51,10 +52,13 @@ risk:
 proposal: turn_on_scanning
 remediation:
   summary: >-
-    Have Macie's automated discovery analyse pa-demo-exports-897729105732. If the bucket is new, nothing needs doing.
+    Have Macie's automated discovery analyse pa-demo-exports-897729105732. Discovery is off for the account, so first
+    turn it on (finding ba687f9c). Then, if the bucket is new, nothing more needs doing.
     If it was excluded, remove it from the exclusion list with the target file
     governance/protection/macie-dev/pa-demo-exports-897729105732.yaml. Macie bills for the objects it analyses.
   manual_steps:
+    - >-
+      First turn on automated discovery for the account (finding ba687f9c's steps); until then no bucket is analysed.
     - >-
       In account 897729105732, open Amazon Macie, Automated sensitive data discovery, S3 buckets, and find
       pa-demo-exports-897729105732. If it is listed as included and simply not analysed yet, nothing needs doing:
@@ -79,3 +83,14 @@ alternatives:
 history:
   - at: "2026-12-11T14:51:20Z"
     note: Found by the daily detect step's protection gaps check for macie-dev.
+  - at: "2026-12-13T12:54:22Z"
+    note: >-
+      Re-checked against the detect step's classification.json: Macie now reports automated discovery as off for
+      the account, so the entry saying it was on no longer holds. Turning discovery on is finding ba687f9c; this
+      finding's steps apply once it is on.
+    replaced:
+      - check: .agent-tmp/governance/raw/instances/macie-dev/classification.json (detect step)
+        result: >-
+          scanner.on is true, but last_profiled is "" and no bucket is listed as analysed. Macie reports automated
+          discovery as on for account 897729105732 without a result for this bucket. Whether the bucket is excluded
+          or simply not reached yet can't be told: Macie's classification scope isn't read.
