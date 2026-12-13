@@ -137,8 +137,6 @@ jobs:
       credentials:
         username: ${{ vars.PA_REGISTRY_USER }}
         password: ${{ secrets.PA_REGISTRY_TOKEN }}
-    outputs:
-      context: ${{ steps.context.outputs.context }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
         with:
@@ -149,8 +147,16 @@ jobs:
           INSTANCES: ${{ needs.gate.outputs.instances }}
         run: |
           read -ra names <<<"$INSTANCES"
-          context=$(pa context "$AGENT" "${names[@]}" | tail -1)
-          echo "context=$context" >> "$GITHUB_OUTPUT"
+          mkdir -p pa-context
+          pa context "$AGENT" "${names[@]}" | tail -1 > pa-context/context.json
+
+      # The environment summaries, for the run job: a file, since they can outgrow a job output or an
+      # environment variable.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: requests-context
+          path: pa-context/context.json
+          retention-days: 1
 
   run:
     name: "${{ needs.gate.outputs.agent }} (${{ needs.gate.outputs.task }} #${{ needs.gate.outputs.number }})"
@@ -183,6 +189,11 @@ jobs:
           token: ${{ steps.app.outputs.token }}
           fetch-depth: 0
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: requests-context
+          path: .agent-tmp/requests
+
       # The failing tests' report from the checks run that started this one (test names, outcomes,
       # short messages; tests see only the repo, so it holds no data). Scanned for credentials before Claude.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
@@ -199,7 +210,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PA_BOT_NAME: ${{ steps.app.outputs.app-slug }}[bot]
           PA_MODEL_SECRET: ${{ secrets.PA_MODEL_SECRET }}
-          CONTEXT: ${{ needs.context.outputs.context }}
+          CONTEXT_FILE: .agent-tmp/requests/context.json
           AGENT: ${{ needs.gate.outputs.agent }}
           TASK: ${{ needs.gate.outputs.task }}
           NUMBER: ${{ needs.gate.outputs.number }}

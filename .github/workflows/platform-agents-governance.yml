@@ -55,6 +55,7 @@ jobs:
         password: ${{ secrets.PA_REGISTRY_TOKEN }}
     outputs:
       work: ${{ steps.detect.outputs.work }}
+      keys: ${{ steps.detect.outputs.keys }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
         with:
@@ -73,13 +74,26 @@ jobs:
         with:
           name: governance-detect
           path: pa-governance/
-          retention-days: 1
+          # governance.artifact_retention_days in .platform-agents/config.yaml (default 7), as pa govern detect read it
+          retention-days: ${{ steps.detect.outputs.retention_days }}
           if-no-files-found: ignore
 
+      - name: Check the image wrote the work's keys
+        # An image older than these workflows writes the work without its keys: say so here, rather than
+        # leave the agent job to fail on an empty matrix.
+        if: ${{ !cancelled() && steps.detect.outputs.work != '' && steps.detect.outputs.work != '[]' && steps.detect.outputs.keys == '' }}
+        env:
+          IMAGE_VERSION: ${{ vars.PA_VERSION }}
+        run: |
+          echo "::error::the platform-agents image $IMAGE_VERSION is older than these workflows: its detect step doesn't write the work's keys. Set PA_VERSION to the version whose pa upgrade wrote these workflows."
+          exit 1
+
   run:
-    name: "${{ matrix.item.task }} (${{ matrix.item.key }})"
+    # A plain name: GitHub shows a skipped job's name unevaluated, and adds the matrix's values to it when
+    # the job runs, the item's key first. Each item of `work` joins its key's job through include.
+    name: Claude
     needs: detect
-    if: ${{ !cancelled() && needs.detect.outputs.work != '' && needs.detect.outputs.work != '[]' }}
+    if: ${{ !cancelled() && needs.detect.outputs.work != '' && needs.detect.outputs.work != '[]' && needs.detect.outputs.keys != '' }}
     runs-on: ${{ fromJSON(vars.PA_RUNS_ON || '"ubuntu-latest"') }}
     environment: platform-agents-agent
     timeout-minutes: 60
@@ -87,9 +101,10 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        item: ${{ fromJSON(needs.detect.outputs.work) }}
+        key: ${{ fromJSON(needs.detect.outputs.keys) }}
+        include: ${{ fromJSON(needs.detect.outputs.work) }}
     concurrency:
-      group: platform-agents-governance-${{ matrix.item.key }}
+      group: platform-agents-governance-${{ matrix.key }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -121,11 +136,11 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PA_BOT_NAME: ${{ steps.app.outputs.app-slug }}[bot]
           PA_MODEL_SECRET: ${{ secrets.PA_MODEL_SECRET }}
-          TASK: ${{ matrix.item.task }}
-          INSTANCES: ${{ matrix.item.instances }}
-          PA_TASK_INPUT: .agent-tmp/governance/work/${{ matrix.item.key }}.json
+          TASK: ${{ matrix.task }}
+          INSTANCES: ${{ matrix.instances }}
+          PA_TASK_INPUT: .agent-tmp/governance/work/${{ matrix.key }}.json
         run: |
-          CONTEXT=$(cat .agent-tmp/governance/context.json) pa run governance --task "$TASK" --instances "$INSTANCES"
+          CONTEXT_FILE=.agent-tmp/governance/context.json pa run governance --task "$TASK" --instances "$INSTANCES"
 
   rebuild:
     name: rebuild (no Claude)

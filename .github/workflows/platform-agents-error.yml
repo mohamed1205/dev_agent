@@ -43,7 +43,6 @@ jobs:
         password: ${{ secrets.PA_REGISTRY_TOKEN }}
     outputs:
       instances: ${{ steps.detect.outputs.tools }}
-      context: ${{ steps.detect.outputs.context }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
         with:
@@ -53,7 +52,18 @@ jobs:
         name: Check each enabled instance for errors
         env:
           ONLY_TOOL: ${{ inputs.instance }}
+          PA_DETECT_DIR: pa-error
         run: pa detect
+
+      # The environment summaries, for the fix jobs: a file, since they can outgrow a job output or an
+      # environment variable.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: error-detect
+          path: pa-error/context.json
+          retention-days: 1
+          if-no-files-found: ignore
 
       # Fails the run (so it shows red) after the outputs are set, so instances whose check worked still get fixed.
       - name: Fail if any check broke
@@ -61,7 +71,8 @@ jobs:
         run: exit 1
 
   fix:
-    name: fix (${{ matrix.instance }})
+    # A plain name: GitHub shows a skipped job's name unevaluated, and adds the instance to it when it runs.
+    name: fix
     needs: detect
     if: ${{ !cancelled() && needs.detect.outputs.instances != '' && needs.detect.outputs.instances != '[]' }}
     runs-on: ${{ fromJSON(vars.PA_RUNS_ON || '"ubuntu-latest"') }}
@@ -96,11 +107,16 @@ jobs:
           token: ${{ steps.app.outputs.token }}
           fetch-depth: 0
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: error-detect
+          path: .agent-tmp/error
+
       - name: Guardrails, then Claude
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           PA_BOT_NAME: ${{ steps.app.outputs.app-slug }}[bot]
           PA_MODEL_SECRET: ${{ secrets.PA_MODEL_SECRET }}
-          CONTEXT: ${{ needs.detect.outputs.context }}
+          CONTEXT_FILE: .agent-tmp/error/context.json
           INSTANCE: ${{ matrix.instance }}
         run: pa run error-triage --task fix --instances "$INSTANCE"
