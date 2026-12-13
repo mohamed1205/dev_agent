@@ -1,0 +1,48 @@
+id: 47d32a65
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-13T12:42:40Z"
+summary: >-
+  user:moustaf40m@gmail.com administers atlantean-land-415108.raw_pos, where the scanner found personal
+  data, through a direct dataset OWNER grant and, separately, through the project Owner role (the dataset's
+  default projectOwners grant). Held out of the first baseline (default grant).
+subject:
+  principal: user:moustaf40m@gmail.com
+  resource: atlantean-land-415108.raw_pos
+  access: admin
+  via:
+    - "dataset grant OWNER"
+    - "dataset grant OWNER to special:projectOwners, which means every holder of roles/owner"
+    - "project atlantean-land-415108 role roles/owner"
+evidence:
+  - check: "Access row 47d32a65 (.agent-tmp/governance/work/access-bigquery-dev.json, detect step, first baseline)"
+    result: "admin via a direct dataset OWNER grant, the projectOwners entry and project role roles/owner; flags default-grant; held back as risky: default-grant."
+  - check: "Dataset ACL of atlantean-land-415108.raw_pos (.agent-tmp/governance/raw/instances/bigquery-dev/access.json)"
+    result: "Entries special:projectWriters, special:projectOwners, special:projectReaders (default grants), maint-deploy (WRITER), user:moustaf40m@gmail.com (OWNER). BigQuery names a dataset's creator as its OWNER, which is the usual source of a direct OWNER entry."
+  - check: "pa logs bigquery-dev, project SetIamPolicy events (cloudresourcemanager.googleapis.com), last 30 days"
+    result: "This user made 8 of the 10 project IAM changes between \"2026-12-05T13:08:18Z\" and \"2026-12-11T15:44:17Z\" (their policyDelta is empty in the log, so what changed isn't shown): the user administers the project's access. No change to raw_pos's grants in 30 days. When it got Owner was not determined."
+  - check: ".platform-agents/config.yaml governance.internal_domains"
+    result: "gmail.com is listed as an internal domain, so this personal Gmail account isn't flagged external. That also makes every other gmail.com account count as internal."
+  - check: "Tables and schemas of raw_pos (schema.json); conventions.yaml layers"
+    result: "Tables inventory, pos_transactions, products, promotions: the raw layer. No column has a policy tag."
+  - check: "Scanner classification on the row (holds)"
+    result: "Sensitivity personal (scanner risk moderate): PERSON_NAME and PHONE_NUMBER in raw_pos.inventory and raw_pos.pos_transactions, as profiled by the scanner; not public, not a sample store."
+risk:
+  level: high
+  why: >-
+    A person with admin over personal data (names and phone numbers, per the scanner), partly through a
+    default grant, on a personal Gmail account. This user appears to be the project's administrator, so the
+    access is likely intended, but it should be approved on purpose, not by default.
+proposal: revoke
+remediation:
+  summary: >-
+    Revoke only what isn't needed. Never remove the project's last Owner. A narrower setup: keep Owner on a
+    separate admin account (or group) and give the day-to-day account roles/bigquery.dataOwner only on the
+    datasets it administers.
+  manual_steps:
+    - "Check who else is project Owner first: gcloud projects get-iam-policy atlantean-land-415108 --flatten=bindings --filter=bindings.role=roles/owner --format=value(bindings.members). Never remove the last Owner."
+    - "To remove the direct grant: bq show --format=prettyjson atlantean-land-415108:raw_pos > dataset.json; remove from \"access\" {\"role\": \"OWNER\", \"userByEmail\": \"moustaf40m@gmail.com\"}; bq update --source dataset.json atlantean-land-415108:raw_pos"
+    - "To remove the project path too: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=user:moustaf40m@gmail.com --role=roles/owner (loses Owner on the whole project, every service and dataset: also findings 77365d26, e827ee98, c64564a3)."
+  next_step: A person decides; most likely, approves by comment with the reason the user needs it.
+alternatives:
+  - "Keep it (likely, if this is the project's administrator): comment \"@claude this access is approved: <reason>\" on the PR, and the agent adds it to the baseline with that reason and a link to your comment."

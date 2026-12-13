@@ -1,0 +1,43 @@
+id: 8444f4f3
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-13T12:42:40Z"
+summary: >-
+  The Dataflow service agent reaches atlantean-land-415108.dev_raw as admin through its Google-managed
+  project role roles/dataflow.serviceAgent. Held out of the first baseline (admin on a dataset the detect
+  step counts as gold).
+subject:
+  principal: serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com
+  resource: atlantean-land-415108.dev_raw
+  access: admin
+  via:
+    - "project atlantean-land-415108 role roles/dataflow.serviceAgent"
+evidence:
+  - check: "Access row 8444f4f3 (.agent-tmp/governance/work/access-bigquery-dev.json, detect step, first baseline)"
+    result: "admin via project role roles/dataflow.serviceAgent; flags service-account; held back as risky: admin on gold."
+  - check: "Who the principal is (its name and role)"
+    result: "The Dataflow service agent: a Google-managed account that Google grants roles/dataflow.serviceAgent when the Dataflow API is enabled, so Dataflow jobs can manage their workers and reach BigQuery. It isn't in the dataset's grants; the project role reaches every dataset. No pipeline spec in the repo uses Dataflow; whether Dataflow is used in the project wasn't checked."
+  - check: "pa logs bigquery-dev, project SetIamPolicy events (cloudresourcemanager.googleapis.com), last 30 days"
+    result: "10 events between \"2026-12-05T13:08:18Z\" and \"2026-12-11T15:44:17Z\". None records this binding; when it was granted was not determined (probably when the Dataflow API was enabled, more than 30 days ago)."
+  - check: "Tables of dev_raw (schema.json); tools.yaml; conventions.yaml layers"
+    result: "Tables flyway_schema_history and orders, no policy tags. dev_raw is Flyway's history_schema. Its name matches neither raw_<domain> nor stg_<domain>, so the detect step counts it as gold; its real layer is for a person to confirm."
+  - check: "Scanner classification on the row (holds)"
+    result: "None reported for dev_raw in this run's input; whether the scanner profiles dev_raw was not checked here."
+risk:
+  level: high
+  why: >-
+    Admin on (what the conventions make) gold. The account is Google-managed and acts only for Dataflow
+    jobs, so the practical exposure is whoever can launch Dataflow jobs in the project. If dev_raw isn't
+    gold, medium.
+proposal: revoke
+remediation:
+  summary: >-
+    Only if the project doesn't use Dataflow: disable the Dataflow API, or remove the service agent's role.
+    If it does use Dataflow, removing the role breaks every Dataflow job: approve it instead.
+  manual_steps:
+    - "First confirm whether any Dataflow job runs in the project: gcloud dataflow jobs list --project=atlantean-land-415108 --region=<region> --status=all"
+    - "If none: gcloud services disable dataflow.googleapis.com --project=atlantean-land-415108 (or gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com --role=roles/dataflow.serviceAgent; Google can re-grant it when the API is next used)."
+    - "It loses its reach to every dataset in the project, not just dev_raw (also finding 5ba297b5, and its raw_pos and stg_pos rows, which are in the baseline as existing access)."
+  next_step: A person confirms whether Dataflow is used, then runs the steps or approves the access by comment.
+alternatives:
+  - "Keep it (the likely choice if Dataflow is used): comment \"@claude this access is approved: <reason>\" on the PR, and the agent adds it to the baseline with that reason and a link to your comment."
