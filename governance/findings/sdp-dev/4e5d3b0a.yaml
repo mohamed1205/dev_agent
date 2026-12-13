@@ -1,0 +1,78 @@
+id: 4e5d3b0a
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-13T14:04:18Z"
+summary: >-
+  Sensitive Data Protection found personal data (PERSON_NAME) in gold table
+  atlantean-land-415108.sales.stock_cover_alerts, and the dataset's default grants (special:projectWriters,
+  special:projectOwners) let every holder of the project's Editor or Owner role write and read it.
+subject:
+  resource: atlantean-land-415108.sales.stock_cover_alerts
+  account: atlantean-land-415108
+  tools: [sdp-dev, bigquery-dev]
+  via:
+    - dataset grant WRITER to special:projectWriters (every holder of roles/editor)
+    - dataset grant OWNER to special:projectOwners (every holder of roles/owner)
+evidence:
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (detect step; discovery on, last profiled "2026-12-11T13:33:55.587229Z")
+    result: >-
+      Table profile: classes [PERSON_NAME], sensitivity personal, risk moderate, visibility restricted (not public),
+      profiled "2026-12-11T13:31:17.374015Z". No column-level profile was collected, so which column discovery found
+      the type in is not checked.
+  - check: .agent-tmp/governance/raw/instances/bigquery-dev/schema.json (live schema)
+    result: >-
+      Columns alert_date, branch_code, product_sku, on_hand_qty, avg_daily_units, days_cover, reason and the
+      provenance columns _source_uri, _load_id, _loaded_at. No column carries a policy tag. No column name suggests a
+      person's name; the free-text reason column or an identifier may hold what discovery saw, or it may be a false
+      positive: not checked.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (access rows for atlantean-land-415108.sales)
+    result: >-
+      Default grants reach the dataset: special:projectWriters (WRITER) gives write, which includes reading table
+      data, to the project's roles/editor holders serviceAccount:537298433453-compute@developer.gserviceaccount.com,
+      serviceAccount:537298433453@cloudservices.gserviceaccount.com and
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com; special:projectOwners (OWNER) gives admin to
+      the roles/owner holders serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com and
+      user:moustaf40m@gmail.com. There's no special:projectReaders entry. user:moustaf40m@gmail.com also holds a
+      direct dataset OWNER grant.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (other readers of the dataset, not through a default grant)
+    result: >-
+      serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin, project
+      roles/bigquery.admin; the composer-dev pipelines' identity), serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+      (write, direct dataset WRITER), and Google-managed service agents (container-engine-robot, dataflow, dlp,
+      dataplex) through their service-agent roles. The access of serviceAccount:maint-agent@… and
+      serviceAccount:maint-detector@… is not checked: their custom roles' permissions couldn't be read.
+risk:
+  level: medium
+  why: >-
+    Personal data (moderate risk per discovery) in the gold layer, reached through default grants rather than grants
+    anyone chose for this data: anything that runs as the Compute Engine or App Engine default service account can
+    read and change it. Not public, so not high.
+proposal: protect
+remediation:
+  summary: >-
+    Remove the default special:projectWriters and special:projectOwners entries from dataset
+    atlantean-land-415108.sales (the same change as finding b351c99d), giving direct grants first to any principal
+    that really needs the data. The pipelines (dsc-poc-composer) and deployments (maint-deploy) keep their own grants.
+  manual_steps:
+    - >-
+      The dataset change for sales is the same as in finding b351c99d (steps 1 to 5 there); run it once for both
+      tables.
+    - >-
+      Confirm the project roles no longer reach this table:
+      gcloud policy-intelligence troubleshoot-policy iam //bigquery.googleapis.com/projects/atlantean-land-415108/datasets/sales/tables/stock_cover_alerts
+      --principal-email=537298433453-compute@developer.gserviceaccount.com --permission=bigquery.tables.getData.
+    - >-
+      Open the table's column-level profile (Sensitive Data Protection → Discovery → Data profiles → the table →
+      columns) to see which column holds PERSON_NAME. If it's a real name, tag that column (the BigQuery guide's
+      "A policy tag on a column", with dsc-poc-composer as a fine-grained reader first) and ask through a Pipeline
+      request whether the gold table needs it at all.
+alternatives:
+  - >-
+    Remove the project role instead of the dataset entry, for the Compute Engine default service account:
+    gcloud projects remove-iam-policy-binding atlantean-land-415108
+    --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor.
+    It then loses Editor on the whole project, so check first which VMs, GKE nodes or jobs run as it. Don't remove
+    roles/editor from the Google APIs service agent (537298433453@cloudservices.gserviceaccount.com): Google manages it.
+  - >-
+    Keep the access as it is: comment "@claude this access is approved: <reason>" on the PR, and say why the
+    project's Editor and Owner holders need this data.

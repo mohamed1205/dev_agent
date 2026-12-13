@@ -1,0 +1,98 @@
+id: b351c99d
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-13T14:04:18Z"
+summary: >-
+  Sensitive Data Protection found personal data (PERSON_NAME, PHONE_NUMBER) in gold table
+  atlantean-land-415108.sales.daily_branch_margin, and the dataset's default grants (special:projectWriters,
+  special:projectOwners) let every holder of the project's Editor or Owner role write and read it.
+subject:
+  resource: atlantean-land-415108.sales.daily_branch_margin
+  account: atlantean-land-415108
+  tools: [sdp-dev, bigquery-dev]
+  via:
+    - dataset grant WRITER to special:projectWriters (every holder of roles/editor)
+    - dataset grant OWNER to special:projectOwners (every holder of roles/owner)
+evidence:
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (detect step; discovery on, last profiled "2026-12-11T13:33:55.587229Z")
+    result: >-
+      Table profile: classes [PERSON_NAME, PHONE_NUMBER], sensitivity personal, risk moderate, visibility restricted
+      (not public), profiled "2026-12-10T16:36:55.762390Z". No column-level profile was collected, so which columns
+      discovery found the types in is not checked.
+  - check: .agent-tmp/governance/raw/instances/bigquery-dev/schema.json (live schema) and governance/glossary/bigquery-dev.yaml
+    result: >-
+      No column carries a policy tag. contact_phone (STRING) is the likely PHONE_NUMBER column; the glossary marks it
+      personal, and its description says it's test data to be dropped. No column name suggests a person's name (not
+      checked). The glossary also marks cost_sar, gross_margin_sar and margin_pct confidential.
+  - check: governance/findings/rules/9b2d6e41.yaml
+    result: >-
+      The rules finding on this table already says contact_phone isn't defined in the repo, a phone number in gold
+      breaks the business rules, and proposes dropping the column. Dropping it removes the phone numbers; this
+      finding is about who reaches them until then, and about the PERSON_NAME type.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (access rows for atlantean-land-415108.sales)
+    result: >-
+      Default grants reach the dataset: special:projectWriters (WRITER) gives write, which includes reading table
+      data, to the project's roles/editor holders serviceAccount:537298433453-compute@developer.gserviceaccount.com,
+      serviceAccount:537298433453@cloudservices.gserviceaccount.com and
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com; special:projectOwners (OWNER) gives admin to
+      the roles/owner holders serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com and
+      user:moustaf40m@gmail.com. There's no special:projectReaders entry. user:moustaf40m@gmail.com also holds a
+      direct dataset OWNER grant.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (other readers of the dataset, not through a default grant)
+    result: >-
+      serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin, project
+      roles/bigquery.admin; the composer-dev pipelines' identity), serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+      (write, direct dataset WRITER), and Google-managed service agents (container-engine-robot, dataflow, dlp,
+      dataplex) through their service-agent roles. The access of serviceAccount:maint-agent@… and
+      serviceAccount:maint-detector@… is not checked: their custom roles' permissions couldn't be read.
+risk:
+  level: medium
+  why: >-
+    Personal data (moderate risk per discovery) in the gold layer, the one people and reports use, reached through
+    default grants rather than grants anyone chose for this data: anything that runs as the Compute Engine or App
+    Engine default service account can read and change it, and no column is tagged. Not public, so not high; the
+    rule breach itself is rated in 9b2d6e41.
+proposal: protect
+remediation:
+  summary: >-
+    Remove the default special:projectWriters and special:projectOwners entries from dataset
+    atlantean-land-415108.sales (direct grants first for any principal that needs the data). Until contact_phone is
+    dropped (9b2d6e41), put a personal-data policy tag on it with no fine-grained readers beyond those who must see it.
+  manual_steps:
+    - >-
+      Decide who needs sales besides the pipelines: does Terraform (terrafor-dev) manage this dataset, and does any
+      workload running as 537298433453-compute@developer.gserviceaccount.com or
+      atlantean-land-415108@appspot.gserviceaccount.com read or write it (for example a report or an export)? The
+      repo's pipelines don't use either.
+    - "bq show --format=prettyjson atlantean-land-415108:sales > sales.json"
+    - >-
+      In sales.json, remove from "access" the entries {"role": "WRITER", "specialGroup": "projectWriters"} and
+      {"role": "OWNER", "specialGroup": "projectOwners"}. For each principal from step 1 that needs it, add a direct
+      entry instead, e.g. {"role": "OWNER", "userByEmail": "terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com"}.
+      Keep user:moustaf40m@gmail.com's direct OWNER entry and maint-deploy's WRITER entry.
+    - "bq update --source sales.json atlantean-land-415108:sales"
+    - >-
+      Confirm the project roles no longer reach the data:
+      gcloud policy-intelligence troubleshoot-policy iam //bigquery.googleapis.com/projects/atlantean-land-415108/datasets/sales/tables/daily_branch_margin
+      --principal-email=537298433453-compute@developer.gserviceaccount.com --permission=bigquery.tables.getData.
+      If it still says granted, the project role itself is the path: remove it (see alternatives).
+    - >-
+      Until contact_phone is dropped: tag it with the "Contact details" policy tag from finding 1753797f (create the
+      taxonomy once). The pipeline's code doesn't select contact_phone (9b2d6e41), so it needs no fine-grained reader
+      for it, but check first that no export or report selects it.
+      bq show --schema --format=prettyjson atlantean-land-415108:sales.daily_branch_margin > schema.json, add the
+      tag's "policyTags" to contact_phone, then bq update atlantean-land-415108:sales.daily_branch_margin schema.json.
+    - >-
+      Open the table's column-level profile (Sensitive Data Protection → Discovery → Data profiles → the table →
+      columns) to see which column holds PERSON_NAME. A name in gold may break the same rule; tell the governance
+      agent on the PR if it's a real name.
+alternatives:
+  - >-
+    Remove the project role instead of the dataset entry, for the Compute Engine default service account:
+    gcloud projects remove-iam-policy-binding atlantean-land-415108
+    --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor.
+    It then loses Editor on the whole project, so check first which VMs, GKE nodes or jobs run as it. Don't remove
+    roles/editor from the Google APIs service agent (537298433453@cloudservices.gserviceaccount.com): Google manages it.
+  - >-
+    Keep the access as it is: comment "@claude this access is approved: <reason>" on the PR, and say why the
+    project's Editor and Owner holders need this data.

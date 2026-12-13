@@ -1,0 +1,101 @@
+id: 1753797f
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-13T14:04:18Z"
+summary: >-
+  Sensitive Data Protection found personal data (PERSON_NAME, PHONE_NUMBER) in raw table
+  atlantean-land-415108.raw_pos.pos_transactions, and the dataset's default grants (special:projectWriters,
+  special:projectOwners) let every holder of the project's Editor or Owner role write and read it.
+subject:
+  resource: atlantean-land-415108.raw_pos.pos_transactions
+  account: atlantean-land-415108
+  tools: [sdp-dev, bigquery-dev]
+  via:
+    - dataset grant WRITER to special:projectWriters (every holder of roles/editor)
+    - dataset grant OWNER to special:projectOwners (every holder of roles/owner)
+evidence:
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (detect step; discovery on, last profiled "2026-12-11T13:33:55.587229Z")
+    result: >-
+      Table profile: classes [PERSON_NAME, PHONE_NUMBER], sensitivity personal, risk moderate, visibility restricted
+      (not public), profiled "2026-12-11T13:31:17.550686Z". No column-level profile was collected, so which columns
+      discovery found the types in is not checked.
+  - check: .agent-tmp/governance/raw/instances/bigquery-dev/schema.json (live schema) and governance/glossary/bigquery-dev.yaml
+    result: >-
+      13 STRING columns, none with a policy tag. The glossary marks customer_phone (Customer Phone Number) and
+      cashier_id (Cashier ID) personal and suggests a personal-data taxonomy (none seen in the project).
+      customer_phone is the likely PHONE_NUMBER column; no column name suggests a person's name (not checked).
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (access rows for atlantean-land-415108.raw_pos)
+    result: >-
+      Default grants reach the dataset: special:projectWriters (WRITER) gives write, which includes reading table
+      data, to the project's roles/editor holders serviceAccount:537298433453-compute@developer.gserviceaccount.com,
+      serviceAccount:537298433453@cloudservices.gserviceaccount.com and
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com; special:projectOwners (OWNER) gives admin to
+      the roles/owner holders serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com and
+      user:moustaf40m@gmail.com. There's no special:projectReaders entry. user:moustaf40m@gmail.com also holds a
+      direct dataset OWNER grant.
+  - check: .agent-tmp/governance/rows/bigquery-dev.json (other readers of the dataset, not through a default grant)
+    result: >-
+      serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin, project
+      roles/bigquery.admin; the composer-dev pipelines' identity), serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+      (write, direct dataset WRITER), and Google-managed service agents (container-engine-robot, dataflow, dlp,
+      dataplex) through their service-agent roles. The access of serviceAccount:maint-agent@… and
+      serviceAccount:maint-detector@… is not checked: their custom roles' permissions couldn't be read.
+risk:
+  level: medium
+  why: >-
+    Customer contact data (moderate risk per discovery) in the raw layer, reached through default grants rather
+    than grants anyone chose for this data: anything that runs as the Compute Engine or App Engine default service
+    account can read and change it, and no column is tagged, so every reader of the table reads the phone numbers.
+    Not public, so not high.
+proposal: protect
+remediation:
+  summary: >-
+    Remove the default special:projectWriters and special:projectOwners entries from dataset
+    atlantean-land-415108.raw_pos (direct grants first for any principal that needs the data), and put a personal-data
+    policy tag on customer_phone, with dsc-poc-composer as a fine-grained reader so the pipeline keeps working.
+  manual_steps:
+    - >-
+      Decide who needs raw_pos besides the pipelines: does Terraform (terrafor-dev) manage this dataset, and does any
+      workload running as 537298433453-compute@developer.gserviceaccount.com or
+      atlantean-land-415108@appspot.gserviceaccount.com read or write it? The repo's pipelines don't use either.
+    - "bq show --format=prettyjson atlantean-land-415108:raw_pos > raw_pos.json"
+    - >-
+      In raw_pos.json, remove from "access" the entries {"role": "WRITER", "specialGroup": "projectWriters"} and
+      {"role": "OWNER", "specialGroup": "projectOwners"}. For each principal from step 1 that needs it, add a direct
+      entry instead, e.g. {"role": "OWNER", "userByEmail": "terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com"}.
+      Keep user:moustaf40m@gmail.com's direct OWNER entry and maint-deploy's WRITER entry.
+    - "bq update --source raw_pos.json atlantean-land-415108:raw_pos"
+    - >-
+      Confirm the project roles no longer reach the data:
+      gcloud policy-intelligence troubleshoot-policy iam //bigquery.googleapis.com/projects/atlantean-land-415108/datasets/raw_pos/tables/pos_transactions
+      --principal-email=537298433453-compute@developer.gserviceaccount.com --permission=bigquery.tables.getData.
+      If it still says granted, the project role itself is the path: remove it (see alternatives).
+    - >-
+      Policy tag (the BigQuery guide's "A policy tag on a column"): if the project has no personal-data taxonomy,
+      gcloud data-catalog taxonomies create --location=us --display-name="Personal data" --activated-policy-types=FINE_GRAINED_ACCESS_CONTROL,
+      then gcloud data-catalog taxonomies policy-tags create --taxonomy=<taxonomy id> --location=us --display-name="Contact details".
+    - >-
+      Give serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (the pipeline's identity,
+      which selects customer_phone into staging) and any person whose work needs the values
+      roles/datacatalog.categoryFineGrainedReader on the tag first, or the pipeline breaks.
+    - >-
+      bq show --schema --format=prettyjson atlantean-land-415108:raw_pos.pos_transactions > schema.json; add to
+      customer_phone "policyTags": {"names": ["projects/atlantean-land-415108/locations/us/taxonomies/<taxonomy id>/policyTags/<tag id>"]};
+      bq update atlantean-land-415108:raw_pos.pos_transactions schema.json. A table the pipeline recreates loses the
+      tag, so its definition must carry it too (a Pipeline request).
+    - >-
+      Open the table's column-level profile (Sensitive Data Protection → Discovery → Data profiles → the table →
+      columns) to see which column holds PERSON_NAME, and tag it the same way if it's a real name.
+alternatives:
+  - >-
+    Remove the project role instead of the dataset entry, for the Compute Engine default service account:
+    gcloud projects remove-iam-policy-binding atlantean-land-415108
+    --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor.
+    It then loses Editor on the whole project, so check first which VMs, GKE nodes or jobs run as it. Don't remove
+    roles/editor from the Google APIs service agent (537298433453@cloudservices.gserviceaccount.com): Google manages it.
+  - >-
+    For people who need the table but not the phone numbers: a masking data policy on the tag (SHA256 keeps joins
+    working, or LAST_FOUR_CHARACTERS), and roles/bigquerydatapolicy.maskedReader for them.
+  - >-
+    Keep the access as it is: comment "@claude this access is approved: <reason>" on the PR, and say why the
+    project's Editor and Owner holders need this data.
