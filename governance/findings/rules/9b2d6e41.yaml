@@ -19,9 +19,10 @@ evidence:
   - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (Sensitive Data Protection discovery)
     result: >-
       The table was profiled on "2026-12-10T16:36:55.762390Z" with types PHONE_NUMBER and PERSON_NAME, sensitivity
-      personal, risk moderate, visibility restricted. The rule's class PHONE_NUMBER is among them. Column profiles
-      couldn't be read in us (HTTP 400 on the list), so the scanner doesn't say which column holds the phone numbers.
-      contact_phone is the only column whose name fits.
+      personal, risk moderate, visibility restricted. The rule's class PHONE_NUMBER is among them. The detect step's
+      output has no column profiles for any table in the project (its columns list is empty, with no note saying why), so
+      the scanner doesn't say which column holds the phone numbers. contact_phone is the only column whose name fits.
+      The same data is tracked in issue #67 (protection, forbidden data).
   - check: bigquery_tables/sales/daily_branch_margin.sql, bigquery_tables/migrations/, pipelines/pos-branch-margin-daily/pipeline.yaml, dags/
     result: >-
       No file in the repo defines or writes contact_phone. The table's definition and its create migration
@@ -115,3 +116,17 @@ alternatives:
 history:
   - at: "2026-12-11T14:24:13Z"
     note: Found by the rules check after the live schema and Sensitive Data Protection's profile of the table changed.
+  - at: "2026-12-13T12:54:18Z"
+    note: >-
+      Re-verified because business_logic.md changed (the transaction_id rule now applies to staging only; this rule's
+      text is unchanged) and the data catalogs' evidence changed. Still unmet: the pipeline's files and the live columns
+      are unchanged, contact_phone is still in the live table with no policy tag, and the scanner's profile is the same.
+      The scanner entry changed only in why it doesn't name the column: this run's output has no column profiles and no
+      note about an HTTP 400.
+    replaced:
+      - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json (Sensitive Data Protection discovery)
+        result: >-
+          The table was profiled on "2026-12-10T16:36:55.762390Z" with types PHONE_NUMBER and PERSON_NAME, sensitivity
+          personal, risk moderate, visibility restricted. The rule's class PHONE_NUMBER is among them. Column profiles
+          couldn't be read in us (HTTP 400 on the list), so the scanner doesn't say which column holds the phone numbers.
+          contact_phone is the only column whose name fits.
