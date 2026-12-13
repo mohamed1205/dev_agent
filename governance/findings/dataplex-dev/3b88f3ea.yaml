@@ -1,0 +1,39 @@
+id: 3b88f3ea
+kind: quality_gap
+group: dataplex-dev
+created_at: "2026-12-13T11:08:50Z"
+summary: "Rule pos-transaction-id-unique was mapped to atlantean-land-415108.sales.daily_branch_margin.revenue_sar (the same gap as 1408d515, under the detect step's current id); decided on PR #53 that the staging uniqueness check is enough, so this gap is ignored"
+subject:
+  rule: pos-transaction-id-unique
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.sales.daily_branch_margin
+  tools: [dataplex-dev, bigquery-dev]
+decision: ignore
+evidence:
+  - check: Gap id (detect step's recipe, sha8 of "quality-gap", object, column, rule id and kind)
+    result: 'quality-gap|atlantean-land-415108.sales.daily_branch_margin|revenue_sar|pos-transaction-id-unique|unique hashes to 3b88f3ea. Before the recipe changed, the same gap had the id 1408d515 (PR #53).'
+  - check: 'Dataplex quality scans and checks (detect step''s metadata of "2026-12-11", as quoted in the governance reminder on PR #53; not re-checked in this run, as agents can''t run Dataplex commands)'
+    result: 'Scan stg-pos-pos-transactions-dq runs rule-pos-transaction-id-unique on stg_pos.pos_transactions.transaction_id, and passed on its last run ("2026-12-05T13:47:33Z"). Scan sales-daily-branch-margin-dq only checks branch_code (not null); no check covers revenue_sar.'
+  - check: governance/rules/rules.yaml, rule pos-transaction-id-unique
+    result: 'Its applies_to still lists sales.daily_branch_margin.revenue_sar (gold), from the rule''s earlier text "Applies to: staging, gold".'
+  - check: "business_logic.md:19 (on main since PR #72)"
+    result: 'The rule now reads "Applies to: staging". rules.yaml''s source_sha256 no longer matches the file, so the next rules run reinterprets the rule and is expected to stop mapping the gold columns.'
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:380 and 414
+    result: revenue_sar is IFNULL(SUM(amount), 0) for one branch and day, one row per sales_date and branch_code. It's a total, not an identifier.
+  - check: 'Decision on PR #53 (https://github.com/mohamed1205/dev_agent/pull/53#issuecomment-7670588661, "2026-12-13T10:30:23Z")'
+    result: '@mohamed1205: "Decision for the two gold gaps on sales.daily_branch_margin (1408d515 / 3b88f3ea and f6f66fa0 / 911b0262): ignore. The staging uniqueness check on stg_pos.pos_transactions.transaction_id is enough; gold is built from staging, so revenue can''t double count."'
+risk:
+  level: low
+  why: >-
+    A uniqueness check on a per-branch, per-day total would fail on equal totals (such as zero-sales days) and
+    wouldn't detect a transaction counted twice. Revenue's protection against double counting comes from the
+    staging uniqueness scan stg-pos-pos-transactions-dq (finding 63c52728), and a person decided that is enough.
+proposal: clarify
+remediation:
+  summary: >-
+    Decided: ignore. No gold-layer check is wanted on sales.daily_branch_margin.revenue_sar.
+  manual_steps:
+    - "Nothing to do for this gap. The rule is already scoped to staging in business_logic.md (PR #72); the next governance rules run updates governance/rules/rules.yaml to match."
+  next_step: None; the decision is recorded.
+alternatives:
+  - "If you want a real gold-layer check after all, a person writes a reconciliation sqlAssertion on sales.daily_branch_margin against stg_pos.pos_transactions."
