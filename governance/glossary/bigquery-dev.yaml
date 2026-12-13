@@ -445,14 +445,15 @@ columns:
     basis: name-only
     confidence: high
   atlantean-land-415108.stg_pos.pos_transactions.customer_phone:
-    business_name: Customer Phone Number
-    description: The customer's phone number as received, used for customer-service look-ups; personal data that must not reach the sales dataset or the AWS exports.
+    business_name: Customer Phone
+    description: A customer's phone number, as received here in staging; personal data that the catalog says must be hashed to customer_key and never kept in staging or gold.
     sensitivity: personal
     suggested_policy_tag: A personal-data taxonomy is needed (none seen); for example a Contact details tag.
-    basis: name-only
+    basis: catalog
+    catalog_term: Customer phone
     confidence: high
     needs_review: true
-    question: The existing description already says it is personal data. No catalog or scanner result was available to confirm.
+    question: The catalog term says phone numbers must never be in staging; this column holds one here. Is that expected before the hashing step, or a rule breach?
   atlantean-land-415108.stg_pos.pos_transactions.folder_date:
     business_name: Folder Date
     description: The date of the source folder the row last arrived in.
@@ -561,14 +562,14 @@ columns:
     basis: name-only
     confidence: high
   atlantean-land-415108.raw_pos.pos_transactions.customer_phone:
-    business_name: Customer Phone Number
-    description: The customer's phone number exactly as in the source file; personal data that must not reach the sales dataset or the AWS exports.
+    business_name: Customer Phone
+    description: A customer's phone number exactly as in the source file; personal data that the catalog says must never reach staging or gold.
     sensitivity: personal
     suggested_policy_tag: A personal-data taxonomy is needed (none seen); for example a Contact details tag.
-    basis: name-only
+    basis: catalog
+    catalog_term: Customer phone
     confidence: high
     needs_review: true
-    question: The existing description already says it is personal data. No catalog or scanner result was available to confirm.
   atlantean-land-415108.raw_pos.pos_transactions.payment_method:
     business_name: Payment Method
     description: How the customer paid, exactly as in the source file.
