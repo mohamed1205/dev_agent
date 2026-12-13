@@ -1,0 +1,34 @@
+{
+  "edges": [
+    {
+      "from": "atlantean-land-415108.raw_pos.products",
+      "to": "atlantean-land-415108.sales.dim_product",
+      "process": "data lineage"
+    },
+    {
+      "from": "atlantean-land-415108.raw_pos.promotions",
+      "to": "atlantean-land-415108.sales.daily_branch_margin",
+      "process": "data lineage"
+    },
+    {
+      "from": "atlantean-land-415108.sales.dim_product",
+      "to": "atlantean-land-415108.sales.daily_branch_margin",
+      "process": "data lineage"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.inventory",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts",
+      "process": "data lineage"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "to": "atlantean-land-415108.sales.daily_branch_margin",
+      "process": "data lineage"
+    },
+    {
+      "from": "atlantean-land-415108.stg_pos.pos_transactions",
+      "to": "atlantean-land-415108.sales.stock_cover_alerts",
+      "process": "data lineage"
+    }
+  ]
+}
