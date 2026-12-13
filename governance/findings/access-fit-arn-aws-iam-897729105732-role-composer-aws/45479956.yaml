@@ -1,0 +1,102 @@
+id: "45479956"
+kind: insufficient_access
+group: access-fit-arn-aws-iam-897729105732-role-composer-aws
+created_at: "2026-12-13T14:06:45Z"
+summary: >-
+  The detect step reports that the AWS role composer-aws, which composer-dev's pipeline pos-branch-margin-daily uses
+  to reach AWS, has no write access to s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet,
+  which the pipeline's step export_margin_to_s3 writes. The account's IAM metadata contradicts this: the role's inline
+  policy WriteDemoExportsToS3 allows s3:PutObject on arn:aws:s3:::pa-demo-exports-897729105732/finance/*, which covers
+  this object. The "none" is most likely a detector matching problem, not missing access. A person should confirm with a
+  read-only policy simulation before granting anything.
+subject:
+  principal: arn:aws:iam::897729105732:role/composer-aws
+  resource: s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet
+  access: write
+  account: "897729105732"
+  pipeline: pos-branch-margin-daily
+  tools:
+    - composer-dev
+    - s3-dev
+evidence:
+  - check: .agent-tmp/governance/work/access-fit-arn-aws-iam-897729105732-role-composer-aws.json (detect step, access-fit)
+    result: >-
+      insufficient: object s3://pa-demo-exports-897729105732/finance/daily_branch_margin/*/daily_branch_margin_*.parquet,
+      needed write, has none, pipelines [pos-branch-margin-daily], orchestrator composer-dev.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml (outputs) and governance/lineage/lineage.json
+    result: >-
+      The spec declares this object as an output on instance s3-dev (write_mode replace, one Parquet file per day,
+      overwritten on a rerun). Lineage gives the edge from the GCS staging file to it through step export_margin_to_s3.
+  - check: dags/pos_branch_margin_daily.py lines 118-127 (export_margin_to_s3)
+    result: >-
+      GCSToS3Operator copies finance/daily_branch_margin/*/daily_branch_margin_*.parquet from
+      gs://atlantean-land-415108-dev-data to s3://pa-demo-exports-897729105732/ with dest_aws_conn_id "aws_default"
+      and replace=True. With replace=True, the operator writes each file (s3:PutObject) and doesn't list existing S3
+      keys first, so s3:ListBucket isn't needed.
+  - check: .agent-tmp/governance/raw/accounts/aws/897729105732/links.json
+    result: >-
+      Composer's service account serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com is linked
+      to role:arn:aws:iam::897729105732:role/composer-aws. Which identity the Airflow connection "aws_default" really
+      uses was not checked: the orchestrator's connections are off-limits to this agent.
+  - check: .agent-tmp/governance/raw/accounts/aws/897729105732/snapshot.json (IAM bindings)
+    result: >-
+      Role composer-aws has the inline policy WriteDemoExportsToS3 (statement WriteExportsOnly), which allows
+      s3:PutObject on arn:aws:s3:::pa-demo-exports-897729105732/exports/* and
+      arn:aws:s3:::pa-demo-exports-897729105732/finance/*. The finance/* resource covers this object.
+  - check: .agent-tmp/governance/rows/s3-dev.json (access row fid 1f3a3d41)
+    result: >-
+      Row principal role:arn:aws:iam::897729105732:role/composer-aws, resource s3://pa-demo-exports-897729105732,
+      access write, via "account 897729105732 role inline WriteDemoExportsToS3 (WriteExportsOnly)", paths limited to
+      exports/* and finance/*. The detect step named the identity arn:aws:iam::897729105732:role/composer-aws, without
+      the "role:" prefix. That is the likely reason it didn't match this row and reported "has: none" (not confirmed).
+  - check: .agent-tmp/governance/raw/instances/s3-dev/access.json
+    result: >-
+      Bucket s3://pa-demo-exports-897729105732 enforces bucket-owner ownership (uniform: true), has no bucket-policy
+      grants listed, and nothing is unread. A Deny in the bucket policy, a permissions boundary, a service control policy,
+      or a KMS key policy (if the bucket's default encryption uses SSE-KMS) can still refuse the write. None of these is in
+      the metadata collected, so they were not checked.
+risk:
+  level: high
+  why: >-
+    The skill rates missing write access for a pipeline output as high: if the write were refused, export_margin_to_s3
+    would fail and Finance HQ's daily file would stop arriving. The collected IAM metadata suggests the role already has
+    the access (inline policy WriteDemoExportsToS3 on finance/*). The real risk is probably low, but only the policy
+    simulation in the manual steps can show it, so the rating stays high until a person confirms.
+proposal: grant
+remediation:
+  summary: >-
+    First confirm whether the role really can't write. If the simulation allows the write, grant nothing: the finding is a
+    detector false positive (see alternatives). Only if it's denied, add the narrowest grant: s3:PutObject on
+    arn:aws:s3:::pa-demo-exports-897729105732/finance/daily_branch_margin/* for role composer-aws.
+  manual_steps:
+    - >-
+      Confirm (read-only): aws iam simulate-principal-policy --policy-source-arn
+      arn:aws:iam::897729105732:role/composer-aws --action-names s3:PutObject --resource-arns
+      arn:aws:s3:::pa-demo-exports-897729105732/finance/daily_branch_margin/2026-12-12/daily_branch_margin_20261212.parquet
+      (any date in the path works). "allowed" means no grant is needed.
+    - >-
+      Check whether anything else could refuse the write (read-only): aws s3api get-bucket-policy --bucket
+      pa-demo-exports-897729105732 (look for a Deny), aws s3api get-bucket-encryption --bucket
+      pa-demo-exports-897729105732 (if SSE-KMS, the role also needs kms:GenerateDataKey on that key), and
+      aws iam get-role --role-name composer-aws (look for a PermissionsBoundary).
+    - >-
+      Confirm in the Airflow UI (a person, not the agent) that the connection aws_default resolves to role composer-aws,
+      or look at the last export_margin_to_s3 task log for an AccessDenied.
+    - >-
+      Only if the write is denied by IAM: write policy.json as {"Version":"2012-10-17","Statement":[{"Sid":"WriteBranchMarginExports","Effect":"Allow","Action":"s3:PutObject","Resource":"arn:aws:s3:::pa-demo-exports-897729105732/finance/daily_branch_margin/*"}]}
+      and run aws iam put-role-policy --role-name composer-aws --policy-name WriteBranchMarginExports
+      --policy-document file://policy.json
+    - >-
+      If a bucket-policy Deny or a KMS key policy is the cause, change that statement instead, to let
+      arn:aws:iam::897729105732:role/composer-aws write finance/daily_branch_margin/* (or use the key).
+  next_step: >-
+    If the simulation shows the write is allowed, close this PR with the label agent-ignore for this finding, and report to
+    the platform-agents maintainers that access-fit didn't match the "role:" principal in the S3 access rows.
+alternatives:
+  - >-
+    The existing statement WriteExportsOnly allows writes to all of finance/* and exports/*, which is wider than this
+    pipeline needs. A person may narrow it to finance/daily_branch_margin/* and exports/stock_alerts/*. That is a separate
+    change, and this PR doesn't propose it.
+  - >-
+    If the access is already in place and correct, comment "@claude this access is approved: <reason>" or close the PR,
+    so no grant is made.
