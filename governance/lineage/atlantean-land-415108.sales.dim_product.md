@@ -24,9 +24,6 @@ flowchart LR
   n4 -->|"pos-branch-margin-daily: process_dates"| n5
   n4 -->|"pos-branch-margin-daily: process_dates"| n6
   n4 -->|"pos-branch-margin-daily: process_dates"| n7
-  n4 -->|"pos-branch-margin-daily: process_dates"| n11
-  n4 -->|"pos-branch-margin-daily: process_dates"| n12
-  n4 -->|"pos-branch-margin-daily: process_dates"| n13
   n4 -->|"pos-branch-margin-daily: process_dates"| n8
   n4 -->|"pos-branch-margin-daily: process_dates"| n9
   n4 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -34,9 +31,6 @@ flowchart LR
   n5 -->|"pos-branch-margin-daily: process_dates"| n5
   n5 -->|"pos-branch-margin-daily: process_dates"| n6
   n5 -->|"pos-branch-margin-daily: process_dates"| n7
-  n5 -->|"pos-branch-margin-daily: process_dates"| n11
-  n5 -->|"pos-branch-margin-daily: process_dates"| n12
-  n5 -->|"pos-branch-margin-daily: process_dates"| n13
   n5 -->|"pos-branch-margin-daily: process_dates"| n8
   n5 -->|"pos-branch-margin-daily: process_dates"| n9
   n5 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -44,9 +38,7 @@ flowchart LR
   n6 -->|"pos-branch-margin-daily: process_dates"| n5
   n6 -->|"pos-branch-margin-daily: process_dates"| n6
   n6 -->|"pos-branch-margin-daily: process_dates"| n7
-  n6 -->|"pos-branch-margin-daily: process_dates"| n11
   n6 -->|"pos-branch-margin-daily: process_dates"| n12
-  n6 -->|"pos-branch-margin-daily: process_dates"| n13
   n6 -->|"pos-branch-margin-daily: process_dates"| n8
   n6 -->|"pos-branch-margin-daily: process_dates"| n9
   n6 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -55,8 +47,6 @@ flowchart LR
   n7 -->|"pos-branch-margin-daily: process_dates"| n6
   n7 -->|"pos-branch-margin-daily: process_dates"| n7
   n7 -->|"pos-branch-margin-daily: process_dates"| n11
-  n7 -->|"pos-branch-margin-daily: process_dates"| n12
-  n7 -->|"pos-branch-margin-daily: process_dates"| n13
   n7 -->|"pos-branch-margin-daily: process_dates"| n8
   n7 -->|"pos-branch-margin-daily: process_dates"| n9
   n7 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -64,9 +54,6 @@ flowchart LR
   n11 -->|"pos-branch-margin-daily: process_dates"| n5
   n11 -->|"pos-branch-margin-daily: process_dates"| n6
   n11 -->|"pos-branch-margin-daily: process_dates"| n7
-  n11 -->|"pos-branch-margin-daily: process_dates"| n11
-  n11 -->|"pos-branch-margin-daily: process_dates"| n12
-  n11 -->|"pos-branch-margin-daily: process_dates"| n13
   n11 -->|"pos-branch-margin-daily: process_dates"| n8
   n11 -->|"pos-branch-margin-daily: process_dates"| n9
   n11 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -75,8 +62,6 @@ flowchart LR
   n12 -->|"pos-branch-margin-daily: process_dates"| n6
   n12 -->|"pos-branch-margin-daily: process_dates"| n7
   n12 -->|"pos-branch-margin-daily: process_dates"| n11
-  n12 -->|"pos-branch-margin-daily: process_dates"| n12
-  n12 -->|"pos-branch-margin-daily: process_dates"| n13
   n12 -->|"pos-branch-margin-daily: process_dates"| n8
   n12 -->|"pos-branch-margin-daily: process_dates"| n9
   n12 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -84,9 +69,6 @@ flowchart LR
   n13 -->|"pos-branch-margin-daily: process_dates"| n5
   n13 -->|"pos-branch-margin-daily: process_dates"| n6
   n13 -->|"pos-branch-margin-daily: process_dates"| n7
-  n13 -->|"pos-branch-margin-daily: process_dates"| n11
-  n13 -->|"pos-branch-margin-daily: process_dates"| n12
-  n13 -->|"pos-branch-margin-daily: process_dates"| n13
   n13 -->|"pos-branch-margin-daily: process_dates"| n8
   n13 -->|"pos-branch-margin-daily: process_dates"| n9
   n13 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -94,8 +76,6 @@ flowchart LR
   n8 -->|"pos-branch-margin-daily: process_dates"| n5
   n8 -->|"pos-branch-margin-daily: process_dates"| n6
   n8 -->|"pos-branch-margin-daily: process_dates"| n7
-  n8 -->|"pos-branch-margin-daily: process_dates"| n11
-  n8 -->|"pos-branch-margin-daily: process_dates"| n12
   n8 -->|"pos-branch-margin-daily: process_dates"| n13
   n8 -->|"pos-branch-margin-daily: process_dates"| n8
   n8 -->|"pos-branch-margin-daily: process_dates"| n9
@@ -104,9 +84,6 @@ flowchart LR
   n9 -->|"pos-branch-margin-daily: process_dates"| n5
   n9 -->|"pos-branch-margin-daily: process_dates"| n6
   n9 -->|"pos-branch-margin-daily: process_dates"| n7
-  n9 -->|"pos-branch-margin-daily: process_dates"| n11
-  n9 -->|"pos-branch-margin-daily: process_dates"| n12
-  n9 -->|"pos-branch-margin-daily: process_dates"| n13
   n9 -->|"pos-branch-margin-daily: process_dates"| n8
   n9 -->|"pos-branch-margin-daily: process_dates"| n9
   n9 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -115,7 +92,6 @@ flowchart LR
   n10 -->|"pos-branch-margin-daily: process_dates"| n6
   n10 -->|"pos-branch-margin-daily: process_dates"| n7
   n10 -->|"pos-branch-margin-daily: process_dates"| n11
-  n10 -->|"pos-branch-margin-daily: process_dates"| n12
   n10 -->|"pos-branch-margin-daily: process_dates"| n13
   n10 -->|"pos-branch-margin-daily: process_dates"| n8
   n10 -->|"pos-branch-margin-daily: process_dates"| n9
@@ -124,9 +100,6 @@ flowchart LR
   n0 -->|"pos-branch-margin-daily: process_dates"| n5
   n0 -->|"pos-branch-margin-daily: process_dates"| n6
   n0 -->|"pos-branch-margin-daily: process_dates"| n7
-  n0 -->|"pos-branch-margin-daily: process_dates"| n11
-  n0 -->|"pos-branch-margin-daily: process_dates"| n12
-  n0 -->|"pos-branch-margin-daily: process_dates"| n13
   n0 -->|"pos-branch-margin-daily: process_dates"| n8
   n0 -->|"pos-branch-margin-daily: process_dates"| n9
   n0 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -134,9 +107,6 @@ flowchart LR
   n1 -->|"pos-branch-margin-daily: process_dates"| n5
   n1 -->|"pos-branch-margin-daily: process_dates"| n6
   n1 -->|"pos-branch-margin-daily: process_dates"| n7
-  n1 -->|"pos-branch-margin-daily: process_dates"| n11
-  n1 -->|"pos-branch-margin-daily: process_dates"| n12
-  n1 -->|"pos-branch-margin-daily: process_dates"| n13
   n1 -->|"pos-branch-margin-daily: process_dates"| n8
   n1 -->|"pos-branch-margin-daily: process_dates"| n9
   n1 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -144,9 +114,6 @@ flowchart LR
   n2 -->|"pos-branch-margin-daily: process_dates"| n5
   n2 -->|"pos-branch-margin-daily: process_dates"| n6
   n2 -->|"pos-branch-margin-daily: process_dates"| n7
-  n2 -->|"pos-branch-margin-daily: process_dates"| n11
-  n2 -->|"pos-branch-margin-daily: process_dates"| n12
-  n2 -->|"pos-branch-margin-daily: process_dates"| n13
   n2 -->|"pos-branch-margin-daily: process_dates"| n8
   n2 -->|"pos-branch-margin-daily: process_dates"| n9
   n2 -->|"pos-branch-margin-daily: process_dates"| n10
@@ -154,9 +121,6 @@ flowchart LR
   n3 -->|"pos-branch-margin-daily: process_dates"| n5
   n3 -->|"pos-branch-margin-daily: process_dates"| n6
   n3 -->|"pos-branch-margin-daily: process_dates"| n7
-  n3 -->|"pos-branch-margin-daily: process_dates"| n11
-  n3 -->|"pos-branch-margin-daily: process_dates"| n12
-  n3 -->|"pos-branch-margin-daily: process_dates"| n13
   n3 -->|"pos-branch-margin-daily: process_dates"| n8
   n3 -->|"pos-branch-margin-daily: process_dates"| n9
   n3 -->|"pos-branch-margin-daily: process_dates"| n10
