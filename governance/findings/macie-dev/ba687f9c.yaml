@@ -1,0 +1,55 @@
+id: ba687f9c
+kind: protection_gap
+group: macie-dev
+created_at: "2026-12-14T17:14:02Z"
+summary: >-
+  Amazon Macie automated sensitive-data discovery is off for AWS account 897729105732, so nothing
+  says what kind of data the account's S3 buckets hold (personal, confidential or otherwise), and
+  no sensitive data there can be flagged as unprotected.
+subject:
+  account: "897729105732"
+  tools:
+    - macie-dev
+    - s3-dev
+evidence:
+  - check: ".agent-tmp/governance/raw/instances/macie-dev/classification.json (detect step, Macie metadata)"
+    result: >-
+      scanner.on is false and scanner.last_profiled is empty: automated discovery is not enabled,
+      and there is no record of it ever having profiled a bucket. No bucket profiles were returned.
+  - check: ".agent-tmp/governance/raw/instances/s3-dev/access.json (detect step, S3 listing)"
+    result: >-
+      The s3-dev instance lists one bucket, s3://pa-demo-exports-897729105732. Macie has no profile of it,
+      so what it holds was not checked.
+  - check: ".agent-tmp/governance/rows/s3-dev.json (access rows)"
+    result: >-
+      Readers of s3://pa-demo-exports-897729105732: the AWS service-linked roles AWSServiceRoleForAmazonMacie,
+      AWSServiceRoleForRedshift and AWSServiceRoleForSupport (read), and role/composer-aws (write). None is
+      flagged public, domain-wide or external. The Macie service-linked role is there, which suggests Macie
+      was enabled in this account at some point. Whether the Macie account itself is enabled (as opposed to
+      automated discovery) was not checked: the detect step reads only whether automated discovery is on.
+risk:
+  level: medium
+  why: >-
+    Without automated discovery, the governance checks for sensitive data in S3 (unprotected data,
+    data a business rule forbids in a layer) see nothing in this account, so they can't flag anything.
+    That doesn't mean the buckets are clean: it was not checked. The one listed bucket holds pipeline exports
+    and a pipeline role can write to it, so personal data may reach it. No public or external access to it
+    is recorded, so the risk is medium, not high.
+proposal: turn_on_scanning
+remediation:
+  summary: >-
+    Turn on Macie automated sensitive data discovery for account 897729105732. Macie charges for what
+    it analyses (it samples objects, and bills for the buckets and objects it monitors and the data it analyses),
+    so check the expected cost first. No target files are proposed: when automated discovery is on, it covers every bucket
+    in the account unless someone excludes it.
+  manual_steps:
+    - "Check that Macie itself is enabled in the account and region the buckets are in: aws macie2 get-macie-session (if it says Macie isn't enabled, run: aws macie2 enable-macie)"
+    - "Check the expected cost first: aws macie2 get-usage-totals, and see the Amazon Macie pricing page for automated discovery"
+    - "Turn on automated discovery: aws macie2 update-automated-discovery-configuration --status ENABLED"
+    - "Confirm: aws macie2 get-automated-discovery-configuration should show status ENABLED"
+    - "Once Macie has analysed the buckets (this can take a day or more), the next daily governance run reads its bucket profiles and raises any unprotected sensitive data as its own findings"
+  next_step: "A person with Macie admin rights in account 897729105732 runs the steps above; the agents never change cloud settings."
+alternatives:
+  - >-
+    Keep it off on purpose (for example, a dev account with no real personal data): close this PR with the
+    label agent-ignore and say why in a comment, so this gap isn't raised again.
