@@ -1,0 +1,46 @@
+id: 8444f4f3
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The Dataflow service agent has admin on dev_raw through the project role roles/dataflow.serviceAgent, which Google grants
+  when the Dataflow API is turned on; no pipeline in the repo uses Dataflow.
+subject:
+  principal: serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com
+  resource: atlantean-land-415108.dev_raw
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/dataflow.serviceAgent
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: admin on gold. Admin on atlantean-land-415108.dev_raw through the project role
+      roles/dataflow.serviceAgent, inherited from the project.
+  - check: Grep of the repo for dataflow and beam
+    result: No pipeline, DAG or spec in the repo uses Dataflow.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      The row has no holds: the scanner reported no personal or confidential data in dev_raw in this run's input. Whether
+      the scanner profiles dev_raw at all is not checked here.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: No event in the last 30 days adds roles/dataflow.serviceAgent; the binding is older than "2026-11-14T00:00:00Z".
+  - check: conventions.yaml layers
+    result: >-
+      dev_raw doesn't follow the raw_<domain> or stg_<domain> patterns, so the detect step counts it as gold; which layer it is,
+      is for a person to confirm.
+risk:
+  level: high
+  why: >-
+    Admin on a gold-layer dataset is high by the BigQuery guide. The account is Google-managed and acts only for Dataflow jobs
+    in this project; nothing in the repo needs it.
+proposal: revoke
+remediation:
+  summary: >-
+    A Google service agent's role can't be narrowed. If the project doesn't use Dataflow, turn the Dataflow API off or remove
+    the binding; if it does, approve this access. Same change as finding 5ba297b5.
+  manual_steps:
+    - "Check whether anything in the project runs Dataflow jobs: gcloud dataflow jobs list --project=atlantean-land-415108 --region=<region> --status=all"
+    - "If nothing does: gcloud services disable dataflow.googleapis.com --project=atlantean-land-415108"
+    - "Or remove the binding: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com --role=roles/dataflow.serviceAgent. Dataflow jobs then fail in this project."
+alternatives:
+  - "If the project uses Dataflow, comment on this PR: @claude this access is approved: <reason>."

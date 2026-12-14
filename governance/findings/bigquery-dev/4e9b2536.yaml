@@ -1,0 +1,53 @@
+id: 4e9b2536
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The Google APIs service agent (537298433453@cloudservices) can write to sales (gold layer, personal data) only because
+  it holds the project Editor role: the dataset's default projectWriters entry gives every Editor write access.
+subject:
+  principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+  resource: atlantean-land-415108.sales
+  access: write
+  via:
+    - dataset grant WRITER to special:projectWriters, which means every holder of roles/editor
+    - project atlantean-land-415108 role roles/editor
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: default-grant. Write access to atlantean-land-415108.sales through the
+      dataset's WRITER entry for special:projectWriters and the project role roles/editor.
+  - check: bq show --format=json atlantean-land-415108:sales (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      The access list still has the default entries (READER special:projectReaders, WRITER special:projectWriters, OWNER
+      special:projectOwners), plus WRITER for maint-deploy@ and OWNER for user:moustaf40m@gmail.com. Nothing names this
+      account directly: it is a default, inherited grant.
+  - check: bq show --schema --format=json for the dataset's tables (detect step's raw/instances/bigquery-dev/schema.json)
+    result: No column in sales carries a policy tag.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      Personal data (PERSON_NAME, PHONE_NUMBER; sensitivity personal, risk moderate) found in
+      atlantean-land-415108.sales.daily_branch_margin and atlantean-land-415108.sales.stock_cover_alerts. Not public, not a sample store.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: >-
+      No event in the last 30 days adds roles/editor for this account (binding older than "2026-11-14T00:00:00Z", or in an event
+      whose policyDelta was empty). Google grants this service agent Editor itself when the project is created.
+  - check: conventions.yaml layers and pipelines/*/pipeline.yaml
+    result: sales is the gold layer (<domain>). No pipeline in the repo uses this account.
+risk:
+  level: high
+  why: >-
+    Write on gold is high by the BigQuery guide, and the scanner found personal data in the dataset. It is a Google-managed
+    account, so the practical exposure is lower than for a user-managed one, but nothing in the repo needs it to write here.
+proposal: revoke
+remediation:
+  summary: >-
+    Take away the dataset-level path (the projectWriters entry). Removing Editor from this Google-managed service agent is not
+    advised: Google services in the project can stop working.
+  manual_steps:
+    - "bq show --format=prettyjson atlantean-land-415108:sales > dataset.json"
+    - "Edit dataset.json and delete the access entry {\"role\": \"WRITER\", \"specialGroup\": \"projectWriters\"}; give any Editor that does need write its own WRITER entry instead."
+    - "bq update --source dataset.json atlantean-land-415108:sales"
+    - "This removes write through the dataset entry for every Editor. The project Editor role itself still carries BigQuery permissions: if the next access review still shows this account with write, either approve it (Google-managed) or remove its Editor binding only after checking which Google services rely on it: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:537298433453@cloudservices.gserviceaccount.com --role=roles/editor"
+alternatives:
+  - "To keep this access, comment on this PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/bigquery-dev.yaml with a link to your comment. For a Google-managed service agent this is a reasonable choice."
