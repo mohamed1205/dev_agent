@@ -1,0 +1,636 @@
+instance: bigquery-dev
+columns:
+  atlantean-land-415108.dev_raw.flyway_schema_history.checksum:
+    business_name: Migration Checksum
+    description: "Checksum Flyway recorded for a schema migration script, used to detect that an applied script was later changed."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: "Name and type match Flyway's standard history table; no description or catalog term exists. Confirm."
+  atlantean-land-415108.dev_raw.flyway_schema_history.description:
+    business_name: Migration Description
+    description: "Short text describing what a schema migration does."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.execution_time:
+    business_name: Migration Execution Time
+    description: "How long a schema migration took to run, in milliseconds."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: "Unit (milliseconds) is Flyway's convention, not stated in the schema. Confirm."
+  atlantean-land-415108.dev_raw.flyway_schema_history.installed_by:
+    business_name: Migration Installed By
+    description: "The database user that applied a schema migration."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.installed_on:
+    business_name: Migration Installed Time
+    description: "When a schema migration was applied."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.installed_rank:
+    business_name: Migration Installed Rank
+    description: "The order in which schema migrations were applied."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.script:
+    business_name: Migration Script Name
+    description: "File name of the schema migration script that was applied."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.success:
+    business_name: Migration Succeeded
+    description: "Whether the schema migration finished successfully."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.type:
+    business_name: Migration Type
+    description: "The kind of schema migration (for example SQL or baseline)."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.flyway_schema_history.version:
+    business_name: Migration Version
+    description: "The version number of a schema migration."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.dev_raw.orders.amount:
+    business_name: Order Amount
+    description: "Monetary amount of an order; currency is not stated."
+    sensitivity: confidential
+    basis: name-only
+    confidence: low
+    needs_review: true
+    question: "No description. The currency, and whether this is a line or order total, are not stated. Also FLOAT, which the money rules may not allow."
+  atlantean-land-415108.dev_raw.orders.order_id:
+    business_name: Order ID
+    description: "Identifier of an order."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.sales.daily_branch_margin._load_id:
+    business_name: Load Run ID
+    description: "The Airflow run that last rebuilt the row."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin._loaded_at:
+    business_name: Loaded Time
+    description: "When the row was last rebuilt, in UTC."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin._source_uri:
+    business_name: Source Location
+    description: "The source folder whose processing last rebuilt the row."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.branch_code:
+    business_name: Branch Code
+    description: "Code of the branch: RUH (Riyadh), JED (Jeddah) or DMM (Dammam)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.contact_phone:
+    business_name: Contact Phone Number
+    description: "A phone number. The column's own description says it holds fake test numbers and is to be dropped after the test."
+    sensitivity: personal
+    suggested_policy_tag: Contact details
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: "A phone number in a gold table: the Customer phone term says personal data is never in gold. The description says it is test data to drop; a person should confirm and drop it. See the business-rule findings."
+  atlantean-land-415108.sales.daily_branch_margin.cost_sar:
+    business_name: Cost in Saudi Riyals
+    description: "Total cost of goods sold for the branch and day: quantity times the unit cost of the product version valid on the sale date."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.gross_margin_sar:
+    business_name: Gross Margin in Saudi Riyals
+    description: "Revenue minus cost for the branch and day."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.margin_pct:
+    business_name: Gross Margin Percentage
+    description: "Gross margin as a percentage of revenue, rounded to one decimal; empty when revenue is zero."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.promo_revenue_sar:
+    business_name: Promotion Revenue in Saudi Riyals
+    description: "Revenue from products with a promotion active that day for the branch (or all branches), net of refunds."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.refund_count:
+    business_name: Refund Count
+    description: "Number of refund transactions for the branch and day."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.revenue_sar:
+    business_name: Revenue in Saudi Riyals
+    description: "Total amount of sales and refunds together for the branch and day, refunds counted as negative."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.sale_count:
+    business_name: Sale Count
+    description: "Number of sale transactions for the branch and day."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.sales_date:
+    business_name: Sales Date
+    description: "The day the sales happened."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.daily_branch_margin.transaction_count:
+    business_name: Transaction Count
+    description: "Number of sale and refund transactions together."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product._load_id:
+    business_name: Load Run ID
+    description: "The Airflow run that last wrote the row."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product._loaded_at:
+    business_name: Loaded Time
+    description: "When the row was last written, in UTC."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product._source_uri:
+    business_name: Source Location
+    description: "The product snapshot file the version was first seen in."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.category:
+    business_name: Product Category
+    description: "The category a product belongs to in this version."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.is_current:
+    business_name: Is Current Version
+    description: "True for the one current version of the product."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.list_price_sar:
+    business_name: List Price in Saudi Riyals
+    description: "The product's list price in this version."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.name:
+    business_name: Product Name
+    description: "The product's name in this version."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.unit_cost_sar:
+    business_name: Unit Cost in Saudi Riyals
+    description: "What one unit of the product costs the business in this version."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.valid_from:
+    business_name: Valid From Date
+    description: "First day this product version is valid."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.dim_product.valid_to:
+    business_name: Valid To Date
+    description: "Last day this product version is valid, inclusive; 9999-12-31 for the current version."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts._load_id:
+    business_name: Load Run ID
+    description: "The Airflow run that wrote the row."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts._loaded_at:
+    business_name: Loaded Time
+    description: "When the row was written, in UTC."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts._source_uri:
+    business_name: Source Location
+    description: "The source folder of the stock snapshot."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.alert_date:
+    business_name: Alert Date
+    description: "The day of the end-of-day stock snapshot the alert is for."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.avg_daily_units:
+    business_name: Average Daily Units Sold
+    description: "Net units sold at the branch over the 7 days ending on the alert date, divided by 7."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.branch_code:
+    business_name: Branch Code
+    description: "Code of the branch: RUH, JED or DMM."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.days_cover:
+    business_name: Days of Stock Cover
+    description: "How many days the stock on hand lasts at the recent sales rate; empty when there were no net sales."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.on_hand_qty:
+    business_name: On Hand Quantity
+    description: "Units on hand at the end of the day."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.product_sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.sales.stock_cover_alerts.reason:
+    business_name: Alert Reason
+    description: "Why the alert was raised: out of stock (nothing on hand) or low cover (less than 3 days of stock)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory._load_id:
+    business_name: Load Run ID
+    description: "The Airflow run that loaded the row."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory._loaded_at:
+    business_name: Loaded Time
+    description: "When the row was loaded, in UTC."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory._source_uri:
+    business_name: Source Location
+    description: "The source folder the row was loaded from."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory.branch_code:
+    business_name: Branch Code
+    description: "Code of the branch: RUH, JED or DMM."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory.folder_date:
+    business_name: Folder Date
+    description: "Date of the source folder the row arrived in."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory.on_hand_qty:
+    business_name: On Hand Quantity
+    description: "Units on hand at the end of the day."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory.product_sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.inventory.snapshot_date:
+    business_name: Snapshot Date
+    description: "The end-of-day date of the stock snapshot."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.load_watermark._load_id:
+    business_name: Load Run ID
+    description: "The Airflow run that moved the watermark."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.load_watermark._loaded_at:
+    business_name: Loaded Time
+    description: "When the watermark moved, in UTC."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.load_watermark._source_uri:
+    business_name: Source Location
+    description: "The source folder of the last processed date."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.load_watermark.last_processed_date:
+    business_name: Last Processed Date
+    description: "The last source folder date the pipeline fully processed, with every earlier date processed too."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.load_watermark.pipeline_id:
+    business_name: Pipeline ID
+    description: "The pipeline the watermark belongs to."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions._load_id:
+    business_name: Load Run ID
+    description: "The Airflow run that loaded the row."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions._loaded_at:
+    business_name: Loaded Time
+    description: "When the row was loaded, in UTC."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions._source_uri:
+    business_name: Source Location
+    description: "The source folder the row was loaded from."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.amount:
+    business_name: Line Amount in Saudi Riyals
+    description: "Amount of a transaction line in Saudi Riyals; negative for refunds."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.branch_code:
+    business_name: Branch Code
+    description: "Code of the branch: RUH (Riyadh), JED (Jeddah) or DMM (Dammam)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.cashier_id:
+    business_name: Cashier ID
+    description: "Identifier of the cashier who handled the transaction."
+    sensitivity: personal
+    suggested_policy_tag: Employee identifiers
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: "An id that points to an employee may be personal data. Confirm whether it identifies a person and whether it needs a policy tag."
+  atlantean-land-415108.stg_pos.pos_transactions.currency:
+    business_name: Currency Code
+    description: "Currency of the transaction; always SAR."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.customer_phone:
+    business_name: Customer Phone
+    description: "A customer's phone number. Personal data: never in staging (hash it to customer_key) or gold."
+    sensitivity: personal
+    suggested_policy_tag: Contact details
+    basis: catalog
+    catalog_term: Customer phone
+    confidence: high
+    needs_review: true
+    question: "The linked term says this must never be in staging, yet the column is in stg_pos.pos_transactions. See the business-rule findings."
+  atlantean-land-415108.stg_pos.pos_transactions.folder_date:
+    business_name: Folder Date
+    description: "Date of the source folder the row last arrived in."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.payment_method:
+    business_name: Payment Method
+    description: "How the customer paid."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.stg_pos.pos_transactions.product_sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.quantity:
+    business_name: Quantity
+    description: "Units on the transaction line; negative for refunds."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.transaction_date:
+    business_name: Transaction Date
+    description: "The day of the sale or refund."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.transaction_id:
+    business_name: Transaction ID
+    description: "Identifier of the point-of-sale transaction; unique in this table."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.transaction_time:
+    business_name: Transaction Time
+    description: "Time of the sale or refund in branch local time (Asia/Riyadh), not converted."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.transaction_type:
+    business_name: Transaction Type
+    description: "Whether the transaction is a sale or a refund."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.stg_pos.pos_transactions.unit_price:
+    business_name: Unit Price in Saudi Riyals
+    description: "Price of one unit in Saudi Riyals."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.inventory.branch_code:
+    business_name: Branch Code
+    description: "Branch code as written in the inventory file name."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.inventory.on_hand_qty:
+    business_name: On Hand Quantity
+    description: "Units on hand at the end of the day, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.inventory.product_sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.inventory.snapshot_date:
+    business_name: Snapshot Date
+    description: "End-of-day snapshot date as written in the file (YYYY-MM-DD)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.amount:
+    business_name: Line Amount in Saudi Riyals
+    description: "Amount of a transaction line in Saudi Riyals as in the file; negative for refunds."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.branch_code:
+    business_name: Branch Code
+    description: "Branch code as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.cashier_id:
+    business_name: Cashier ID
+    description: "Identifier of the cashier, as in the file."
+    sensitivity: personal
+    suggested_policy_tag: Employee identifiers
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: "An id that points to an employee may be personal data. Confirm whether it identifies a person and whether it needs a policy tag."
+  atlantean-land-415108.raw_pos.pos_transactions.currency:
+    business_name: Currency Code
+    description: "Currency code as in the file; always SAR."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.customer_phone:
+    business_name: Customer Phone
+    description: "A customer's phone number as in the file. Personal data: never in staging (hash it to customer_key) or gold."
+    sensitivity: personal
+    suggested_policy_tag: Contact details
+    basis: catalog
+    catalog_term: Customer phone
+    confidence: high
+    needs_review: true
+    question: "Raw is where the source file's phone number lands; confirm the column has a policy tag and restricted readers."
+  atlantean-land-415108.raw_pos.pos_transactions.payment_method:
+    business_name: Payment Method
+    description: "How the customer paid, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+  atlantean-land-415108.raw_pos.pos_transactions.product_sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.quantity:
+    business_name: Quantity
+    description: "Units on the transaction line as in the file; negative for refunds."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.transaction_date:
+    business_name: Transaction Date
+    description: "Date of the transaction as written in the file: YYYY-MM-DD, or DD/MM/YYYY for JED from 2026-11-02."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.transaction_id:
+    business_name: Transaction ID
+    description: "Identifier of the point-of-sale transaction as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.transaction_time:
+    business_name: Transaction Time
+    description: "Time of the transaction as written in the file (HH:MM:SS), branch local time (Asia/Riyadh)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.transaction_type:
+    business_name: Transaction Type
+    description: "Whether the transaction is a sale or a refund, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.pos_transactions.unit_price:
+    business_name: Unit Price in Saudi Riyals
+    description: "Price of one unit in Saudi Riyals as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.products.category:
+    business_name: Product Category
+    description: "The category of a product, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.products.list_price_sar:
+    business_name: List Price in Saudi Riyals
+    description: "The product's list price on the snapshot day, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.products.name:
+    business_name: Product Name
+    description: "The product's name, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.products.sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code identifying a product, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.products.unit_cost_sar:
+    business_name: Unit Cost in Saudi Riyals
+    description: "What one unit of the product cost the business on the snapshot day, as in the file."
+    sensitivity: confidential
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.branch_code:
+    business_name: Branch Code
+    description: "Code of the branch the promotion applies to, or ALL for every branch."
+    sensitivity: internal
+    basis: name-only
+    confidence: high

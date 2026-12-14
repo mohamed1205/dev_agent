@@ -1,0 +1,106 @@
+# Approved access baseline for bigquery-dev (project atlantean-land-415108).
+# First baseline, written by the governance agent on 2026-12-14 from the access review.
+# Risky access (default grants, admin on gold) is NOT listed here: each has its own finding under
+# governance/findings/bigquery-dev/ and is approved only by an "@claude this access is approved: <reason>" comment.
+instance: bigquery-dev
+reviewed:
+  - object-grants
+approved:
+  - principal: serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: write
+    via:
+      - dataset grant WRITER
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/container.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/bigquery.admin
+    reason: "existing access when governance started"
+  - principal: serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: write
+    via:
+      - dataset grant WRITER
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/container.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataflow.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dlp.projectdriver
+      - project atlantean-land-415108 role roles/dlp.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataplex.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: write
+    via:
+      - dataset grant WRITER
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/container.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/bigquery.admin
+    reason: "existing access when governance started"
+  - principal: serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: write
+    via:
+      - dataset grant WRITER
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/container.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataflow.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dlp.projectdriver
+      - project atlantean-land-415108 role roles/dlp.serviceAgent
+    reason: "existing access when governance started"
+  - principal: serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataplex.serviceAgent
+    reason: "existing access when governance started"

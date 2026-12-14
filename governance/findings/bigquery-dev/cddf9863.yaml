@@ -1,0 +1,61 @@
+id: cddf9863
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The Compute Engine default service account can write to dev_raw only because it holds the project Editor role:
+  the dataset's default projectWriters entry gives every Editor write access.
+subject:
+  principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+  resource: atlantean-land-415108.dev_raw
+  access: write
+  via:
+    - dataset grant WRITER to special:projectWriters, which means every holder of roles/editor
+    - project atlantean-land-415108 role roles/editor
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: default-grant. Write access to atlantean-land-415108.dev_raw through
+      two paths: the dataset's WRITER entry for special:projectWriters, and the project role roles/editor.
+  - check: bq show --format=json atlantean-land-415108:dev_raw (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      The dataset's access list still has the three default entries a new dataset gets (READER special:projectReaders,
+      WRITER special:projectWriters, OWNER special:projectOwners), plus WRITER for maint-deploy@ and OWNER for
+      user:moustaf40m@gmail.com. Nothing names this service account directly: it is a default, inherited grant.
+  - check: bq show --schema --format=json for the dataset's tables (detect step's raw/instances/bigquery-dev/schema.json)
+    result: No column in dev_raw carries a policy tag.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      The row has no holds: the scanner reported no personal or confidential data in dev_raw in this run's input. Whether
+      the scanner profiles dev_raw at all is not checked here.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: >-
+      No event in the last 30 days adds roles/editor for this account, so the binding is older than "2026-11-14T00:00:00Z" or
+      came from a change whose policyDelta was not recorded (events by moustaf40m@gmail.com between "2026-12-05T13:08:18Z" and
+      "2026-12-11T15:44:17Z" carry an empty policyDelta). Google gives this account Editor automatically when the Compute
+      Engine API is turned on, unless the organization policy turns that off.
+  - check: conventions.yaml layers and grep of the repo for dev_raw
+    result: >-
+      dev_raw doesn't follow the raw_<domain> or stg_<domain> patterns, so the detect step counts it as the gold pattern
+      (<domain>). Its name suggests a raw dataset; which layer it is, is for a person to confirm. No pipeline in the repo
+      reads or writes dev_raw (only .platform-agents/tools.yaml names it).
+risk:
+  level: medium
+  why: >-
+    A default grant is medium by the BigQuery guide. No personal data was reported in dev_raw, and the access is write, not admin.
+    Any workload running as the Compute Engine default service account can still overwrite or delete these tables.
+proposal: revoke
+remediation:
+  summary: >-
+    Remove the write access. Two paths give it: the dataset's projectWriters entry (affects every Editor) and the account's
+    project Editor role (affects everything the account does in the project).
+  manual_steps:
+    - "Check nothing needs it: confirm no VM or other workload that runs as 537298433453-compute@developer.gserviceaccount.com writes to dev_raw."
+    - "Remove the default projectWriters entry from the dataset: bq show --format=prettyjson atlantean-land-415108:dev_raw > dataset.json"
+    - "Edit dataset.json and delete the access entry {\"role\": \"WRITER\", \"specialGroup\": \"projectWriters\"}; give any Editor that does need write its own WRITER entry instead."
+    - "bq update --source dataset.json atlantean-land-415108:dev_raw"
+    - "The project Editor role still carries BigQuery write permissions, so also remove it from this account: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor"
+    - "What else it loses: Editor on the whole project. Workloads running as this account then need narrower roles of their own."
+alternatives:
+  - "To keep this access, comment on this PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/bigquery-dev.yaml with a link to your comment."
+  - "Remove only the projectWriters entry (steps 2 to 4) if the account must keep Editor for other reasons; it may still write through the Editor role itself."

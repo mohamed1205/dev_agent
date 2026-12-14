@@ -1,0 +1,44 @@
+id: 05fc93d5
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The Dataplex service agent has admin on sales (gold layer, personal data) through the project role roles/dataplex.serviceAgent,
+  granted automatically on 2026-12-05. It is what the dataplex-dev catalog uses for its quality scans.
+subject:
+  principal: serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com
+  resource: atlantean-land-415108.sales
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/dataplex.serviceAgent
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: admin on gold. Admin on atlantean-land-415108.sales through the project role
+      roles/dataplex.serviceAgent, inherited from the project.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: >-
+      At "2026-12-05T13:41:53Z" service-agent-manager@system.gserviceaccount.com (Google's automatic service-agent setup) added
+      roles/dataplex.serviceAgent for this account: the Dataplex API was turned on then.
+  - check: .platform-agents/tools.yaml
+    result: The dataplex-dev instance (tool dataplex, data catalog and quality scans) is set up; its scans run as this service agent.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      Personal data (PERSON_NAME, PHONE_NUMBER; sensitivity personal, risk moderate) found in
+      atlantean-land-415108.sales.daily_branch_margin and atlantean-land-415108.sales.stock_cover_alerts. Not public, not a sample store.
+risk:
+  level: high
+  why: >-
+    Admin on gold is high by the BigQuery guide, and the dataset holds personal data. In practice the account is
+    Google-managed and acts only for Dataplex in this project, which the platform's catalog and quality checks need.
+proposal: revoke
+remediation:
+  summary: >-
+    Revoking stops Dataplex (dataplex-dev) quality scans and catalog work on these tables. Unless Dataplex is no longer
+    wanted, approving this access is the expected decision.
+  manual_steps:
+    - "Only if Dataplex is no longer used in this project: gcloud services disable dataplex.googleapis.com --project=atlantean-land-415108"
+    - "Removing the binding alone (gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com --role=roles/dataplex.serviceAgent) breaks Dataplex while the API stays on; Google may add it back."
+    - "The same change covers finding 2d97fade (dev_raw)."
+alternatives:
+  - "To keep Dataplex working, comment on this PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/bigquery-dev.yaml with a link to your comment."

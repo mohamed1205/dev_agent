@@ -1,0 +1,54 @@
+id: 3bf725e1
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The pipeline service account dsc-poc-composer has admin on dev_raw through the project-wide BigQuery Admin role,
+  though no pipeline in the repo reads or writes dev_raw.
+subject:
+  principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+  resource: atlantean-land-415108.dev_raw
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/bigquery.admin
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: admin on gold. Admin on atlantean-land-415108.dev_raw through the project role
+      roles/bigquery.admin, inherited from the project; the dataset's own access list doesn't name this account.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml and grep of the repo for dev_raw
+    result: >-
+      The only pipeline runs as dsc-poc-composer@ and writes raw_pos, stg_pos and sales. No pipeline names dev_raw (only
+      .platform-agents/tools.yaml does).
+  - check: bq show --format=json atlantean-land-415108:dev_raw (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      Access list: READER special:projectReaders, WRITER special:projectWriters, OWNER special:projectOwners, WRITER
+      maint-deploy@, OWNER user:moustaf40m@gmail.com. No entry for dsc-poc-composer@.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      The row has no holds: the scanner reported no personal or confidential data in dev_raw in this run's input. Whether
+      the scanner profiles dev_raw at all is not checked here.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: >-
+      No event in the last 30 days adds roles/bigquery.admin for this account: it is older than "2026-11-14T00:00:00Z", or was in
+      an event whose policyDelta was empty. Who granted it is not checked.
+  - check: conventions.yaml layers
+    result: >-
+      dev_raw doesn't follow the raw_<domain> or stg_<domain> patterns, so the detect step counts it as gold; which layer it is,
+      is for a person to confirm.
+risk:
+  level: high
+  why: >-
+    Admin on a gold-layer dataset is high by the BigQuery guide, and nothing in the repo needs this account to reach dev_raw
+    at all. If dev_raw is really a raw dataset, a person may judge it lower; the access is still unneeded.
+proposal: revoke
+remediation:
+  summary: >-
+    The same change as finding f428adb3: replace project-wide roles/bigquery.admin with WRITER on raw_pos, stg_pos and sales
+    plus roles/bigquery.jobUser. The account then has no access to dev_raw.
+  manual_steps:
+    - "Follow the steps in finding f428adb3 (governance/findings/bigquery-dev/f428adb3.yaml): dataset WRITER entries on raw_pos, stg_pos and sales, roles/bigquery.jobUser on the project, a test run of pos_branch_margin_daily, then:"
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com --role=roles/bigquery.admin"
+    - "Do not add a dev_raw entry unless a DAG outside this repo that runs as this account uses dev_raw."
+alternatives:
+  - "To keep this access, comment on this PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/bigquery-dev.yaml with a link to your comment."

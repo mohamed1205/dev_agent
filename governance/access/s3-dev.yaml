@@ -1,0 +1,28 @@
+instance: s3-dev
+reviewed:
+  - object-grants
+approved:
+  - principal: "role:arn:aws:iam::897729105732:role/aws-service-role/macie.amazonaws.com/AWSServiceRoleForAmazonMacie"
+    resource: "s3://pa-demo-exports-897729105732"
+    access: read
+    via:
+      - "account 897729105732 role AmazonMacieServiceRolePolicy (statement 1)"
+    reason: "existing access when governance started"
+  - principal: "role:arn:aws:iam::897729105732:role/aws-service-role/redshift.amazonaws.com/AWSServiceRoleForRedshift"
+    resource: "s3://pa-demo-exports-897729105732"
+    access: read
+    via:
+      - "account 897729105732 role AmazonRedshiftServiceLinkedRolePolicy (LakeFormationGetMetadataAccessForFederatedCatalogs) (condition: conditions on aws:CalledVia, aws:ResourceAccount, lakeformation:EnabledOnlyForMetaDataAccess)"
+    reason: "existing access when governance started"
+  - principal: "role:arn:aws:iam::897729105732:role/aws-service-role/support.amazonaws.com/AWSServiceRoleForSupport"
+    resource: "s3://pa-demo-exports-897729105732"
+    access: read
+    via:
+      - "account 897729105732 role AWSSupportServiceRolePolicy (AWSSupportActionsGroup2)"
+    reason: "existing access when governance started"
+  - principal: "role:arn:aws:iam::897729105732:role/composer-aws"
+    resource: "s3://pa-demo-exports-897729105732"
+    access: write
+    via:
+      - "account 897729105732 role inline WriteDemoExportsToS3 (WriteExportsOnly) (condition: resources: arn:aws:s3:::pa-demo-exports-897729105732/exports/*, arn:aws:s3:::pa-demo-exports-897729105732/finance/*)"
+    reason: "existing access when governance started"
