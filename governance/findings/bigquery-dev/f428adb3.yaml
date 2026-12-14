@@ -1,0 +1,61 @@
+id: f428adb3
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The pipeline service account dsc-poc-composer has admin on sales (gold layer, personal data) through the project-wide
+  BigQuery Admin role, while the pipeline that writes sales only needs to write its tables.
+subject:
+  principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+  resource: atlantean-land-415108.sales
+  access: admin
+  via:
+    - project atlantean-land-415108 role roles/bigquery.admin
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: admin on gold. Admin on atlantean-land-415108.sales through the project role
+      roles/bigquery.admin. The dataset's own access list doesn't name this account: the role is inherited from the project
+      and reaches every dataset in it.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml
+    result: >-
+      The pipeline runs as dsc-poc-composer@ and writes atlantean-land-415108.sales.dim_product, sales.daily_branch_margin and
+      sales.stock_cover_alerts (and tables in raw_pos and stg_pos). Its tables are created by Flyway (instance flyway-dev), not by
+      the pipeline. The spec's own check notes that the account holds roles/bigquery.admin, roles/storage.admin,
+      roles/composer.admin, roles/composer.worker and roles/secretmanager.admin.
+  - check: bq show --format=json atlantean-land-415108:sales (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      Access list: READER special:projectReaders, WRITER special:projectWriters, OWNER special:projectOwners, WRITER
+      maint-deploy@, OWNER user:moustaf40m@gmail.com. No entry for dsc-poc-composer@.
+  - check: bq show --schema --format=json for the dataset's tables (detect step's raw/instances/bigquery-dev/schema.json)
+    result: No column in sales carries a policy tag.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      Personal data (PERSON_NAME, PHONE_NUMBER; sensitivity personal, risk moderate) found in
+      atlantean-land-415108.sales.daily_branch_margin and atlantean-land-415108.sales.stock_cover_alerts. Not public, not a sample store.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: >-
+      No event in the last 30 days adds roles/bigquery.admin for this account: it is older than "2026-11-14T00:00:00Z", or was in
+      one of the events by moustaf40m@gmail.com (between "2026-12-05T13:08:18Z" and "2026-12-11T15:44:17Z") whose policyDelta was
+      empty. Who granted it is not checked.
+risk:
+  level: high
+  why: >-
+    Admin on gold is high by the BigQuery guide, and the dataset holds personal data. Admin lets the account change the
+    dataset's access list and delete the dataset, far beyond the table writes the pipeline needs; a bug or a compromised DAG
+    could do the same.
+proposal: revoke
+remediation:
+  summary: >-
+    Replace project-wide roles/bigquery.admin with write on the three datasets the pipeline writes and the right to run jobs.
+    This also lowers its admin on raw_pos, stg_pos and dev_raw, which is fine: the baseline then allows more than it has.
+  manual_steps:
+    - "For each of raw_pos, stg_pos and sales: bq show --format=prettyjson atlantean-land-415108:<dataset> > dataset.json"
+    - "Add the access entry {\"role\": \"WRITER\", \"userByEmail\": \"dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com\"} to dataset.json (WRITER is roles/bigquery.dataEditor on the dataset)."
+    - "bq update --source dataset.json atlantean-land-415108:<dataset>"
+    - "Let it run jobs: gcloud projects add-iam-policy-binding atlantean-land-415108 --member=serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com --role=roles/bigquery.jobUser"
+    - "Run pos_branch_margin_daily once in dev (LOAD DATA, the transforms, the MERGE and EXPORT DATA) and check it succeeds."
+    - "Then remove admin: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com --role=roles/bigquery.admin"
+    - "What it loses: dataset creation and deletion, access-list changes, and access to datasets it isn't given (such as dev_raw). Its other roles (storage.admin, composer.admin, secretmanager.admin) are outside this review but also broad."
+alternatives:
+  - "To keep this access, comment on this PR: @claude this access is approved: <reason>. The agent then adds it to governance/access/bigquery-dev.yaml with a link to your comment."

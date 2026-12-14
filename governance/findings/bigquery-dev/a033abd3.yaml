@@ -1,0 +1,54 @@
+id: a033abd3
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-14T17:03:14Z"
+summary: >-
+  The terrafor-dev service account administers raw_pos (raw layer, personal data) because it holds the project Owner
+  role: the dataset's default projectOwners entry, and the Owner role itself, give it admin.
+subject:
+  principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+  resource: atlantean-land-415108.raw_pos
+  access: admin
+  via:
+    - dataset grant OWNER to special:projectOwners, which means every holder of roles/owner
+    - project atlantean-land-415108 role roles/owner
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, first run)
+    result: >-
+      Held back from the baseline as risky: default-grant. Admin on atlantean-land-415108.raw_pos through the dataset's OWNER
+      entry for special:projectOwners and the project role roles/owner.
+  - check: bq show --format=json atlantean-land-415108:raw_pos (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      The access list still has the default entries (READER special:projectReaders, WRITER special:projectWriters, OWNER
+      special:projectOwners), plus WRITER for maint-deploy@ and OWNER for user:moustaf40m@gmail.com. Nothing names this
+      account directly: it is a default, inherited grant.
+  - check: bq show --schema --format=json for the dataset's tables (detect step's raw/instances/bigquery-dev/schema.json)
+    result: No column in raw_pos carries a policy tag.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the row's holds
+    result: >-
+      Personal data (PERSON_NAME, PHONE_NUMBER; sensitivity personal, risk moderate) found in
+      atlantean-land-415108.raw_pos.inventory and atlantean-land-415108.raw_pos.pos_transactions. Not public, not a sample store.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20
+    result: >-
+      No event in the last 30 days adds roles/owner for this account: it is older than "2026-11-14T00:00:00Z", or was in an event
+      whose policyDelta was empty. Who granted it is not checked.
+  - check: conventions.yaml layers, grep of the repo for terrafor-dev
+    result: raw_pos is the raw layer (raw_<domain>). No file in the repo names terrafor-dev; by its name it runs Terraform for dev.
+risk:
+  level: high
+  why: >-
+    A default grant is medium by the BigQuery guide; rated one level higher because the scanner found personal data in the
+    dataset. The path is project Owner, the broadest role there is.
+proposal: revoke
+remediation:
+  summary: >-
+    Replace project Owner with the narrower roles the Terraform runs need. Removing only the dataset's projectOwners entry
+    does not help: the Owner role itself carries full BigQuery permissions.
+  manual_steps:
+    - "List what this account's Terraform manages and the roles that needs (for example roles/bigquery.dataOwner on the datasets it manages)."
+    - "Grant those roles: gcloud projects add-iam-policy-binding atlantean-land-415108 --member=serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --role=<each role>"
+    - "Run a terraform plan with the account to check it still works."
+    - "Remove Owner: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --role=roles/owner"
+    - "What it loses: Owner on the whole project. The same change covers findings 38da0c18, a033abd3, 189fd1ad and 91ddac67."
+alternatives:
+  - "If Terraform manages this dataset, admin on it is what it needs: comment on this PR: @claude this access is approved: <reason>."
