@@ -1,0 +1,127 @@
+id: a7e40f1d
+kind: alerting_off
+group: alerting-gcp-atlantean-land-415108
+created_at: "2026-12-14T16:59:18Z"
+summary: >-
+  Nobody is told when someone is refused access to data in GCP project atlantean-land-415108:
+  there is no access-denied alert for BigQuery or Cloud Storage, and Cloud Storage's Data Read
+  audit logs are off, so refused reads of buckets aren't even logged.
+subject:
+  account: atlantean-land-415108
+  tools:
+    - bigquery
+    - gcs
+evidence:
+  - check: detect step's alerting check (.agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/alerting.json), read "2026-12-14"
+    result: >-
+      covered: false. Alert policies: none (policies: []). Log-based metrics: none (log_metrics: []).
+      Project audit configs: none (audit_configs: []).
+  - check: "BigQuery (bigquery.googleapis.com), instance bigquery-dev"
+    result: >-
+      audit_logs: true (data-access audit logs are always on for BigQuery); alert: false, no enabled
+      policy matches permission-denied requests to bigquery.googleapis.com.
+  - check: "Cloud Storage (storage.googleapis.com), instance gcs-dev"
+    result: >-
+      audit_logs: false, DATA_READ audit logs for storage.googleapis.com are not on (off by default);
+      alert: false, no enabled policy matches permission-denied requests to storage.googleapis.com.
+  - check: notification channels
+    result: >-
+      not checked: the detect step's check doesn't list notification channels, so whether a channel for
+      the data access team already exists is unknown.
+risk:
+  level: medium
+  why: >-
+    Repeated refusals are often the first sign of a job missing a grant, or of someone probing for data
+    they shouldn't reach. Today nobody is told about them, and refused bucket reads in
+    atlantean-land-415108-dev-data aren't logged at all while Cloud Storage Data Read audit logs are off.
+proposal: turn_on_alerting
+remediation:
+  summary: >-
+    Turn on Cloud Storage DATA_READ audit logs, then create one new log-match alert policy for the
+    project on permission-denied (status code 7) data-access entries from bigquery.googleapis.com and
+    storage.googleapis.com, sent to a channel the data access team owns. There is no existing policy to
+    extend: a new policy is needed, with a condition and a channel.
+  manual_steps:
+    - >-
+      Turn on Cloud Storage Data Read audit logs. Console: IAM & Admin -> Audit Logs -> Cloud Storage ->
+      tick Data Read -> Save. Or apply the google_project_iam_audit_config resource from the
+      infrastructure-as-code snippet. They add log volume and so cost: check the project's logging budget first.
+    - >-
+      Pick or create the notification channel for the team that owns data access (email, chat or
+      paging), in Monitoring -> Alerting -> Edit notification channels, and note its id
+      (projects/atlantean-land-415108/notificationChannels/<CHANNEL_ID>).
+    - >-
+      Create the alert policy. Console: Monitoring -> Alerting -> Create policy -> Use a log-based
+      condition, with the filter:
+      logName:"cloudaudit.googleapis.com%2Fdata_access" protoPayload.status.code=7
+      protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com"),
+      notification rate limit 5 minutes, auto close after 1 day, the channel from the step before, and
+      the documentation text below.
+      Or save the JSON below as policy.json (with the channel id filled in) and run:
+      gcloud alpha monitoring policies create --project=atlantean-land-415108 --policy-from-file=policy.json
+    - >-
+      policy.json:
+      {"displayName": "Access denied to data (BigQuery, Cloud Storage) - atlantean-land-415108",
+      "combiner": "OR",
+      "conditions": [{"displayName": "PERMISSION_DENIED on BigQuery or Cloud Storage data access",
+      "conditionMatchedLog": {"filter": "logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.status.code=7 AND protoPayload.serviceName=(\"bigquery.googleapis.com\" OR \"storage.googleapis.com\")"}}],
+      "alertStrategy": {"notificationRateLimit": {"period": "300s"}, "autoClose": "86400s"},
+      "notificationChannels": ["projects/atlantean-land-415108/notificationChannels/<CHANNEL_ID>"],
+      "documentation": {"mimeType": "text/markdown", "content": "Someone or some job was refused access (PERMISSION_DENIED) to BigQuery or Cloud Storage data in atlantean-land-415108. Check the principal and resource in the log entry: a missing grant for a legitimate job, a mistyped name, or probing. Access is governed in the dev repo's governance/ folder (mohamed1205/dev_agent)."},
+      "enabled": true}
+    - >-
+      Check it: open Logs Explorer with the filter above, have someone without access try to read a
+      test table in BigQuery and a test object in atlantean-land-415108-dev-data, confirm each denial
+      matches the filter, and that the channel gets one notification.
+  infrastructure_as_code: |
+    # Terraform (the repo doesn't manage monitoring as code today; use this if you do).
+    # Note: google_project_iam_audit_config is authoritative for its service's audit config.
+    resource "google_project_iam_audit_config" "storage_data_read" {
+      project = "atlantean-land-415108"
+      service = "storage.googleapis.com"
+      audit_log_config {
+        log_type = "DATA_READ"
+      }
+    }
+
+    resource "google_monitoring_alert_policy" "access_denied" {
+      project      = "atlantean-land-415108"
+      display_name = "Access denied to data (BigQuery, Cloud Storage) - atlantean-land-415108"
+      combiner     = "OR"
+      enabled      = true
+
+      conditions {
+        display_name = "PERMISSION_DENIED on BigQuery or Cloud Storage data access"
+        condition_matched_log {
+          filter = <<-EOT
+            logName:"cloudaudit.googleapis.com%2Fdata_access"
+            protoPayload.status.code=7
+            protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com")
+          EOT
+        }
+      }
+
+      alert_strategy {
+        notification_rate_limit {
+          period = "300s"
+        }
+        auto_close = "86400s"
+      }
+
+      notification_channels = ["projects/atlantean-land-415108/notificationChannels/<CHANNEL_ID>"]
+
+      documentation {
+        mime_type = "text/markdown"
+        content   = "Someone or some job was refused access (PERMISSION_DENIED) to BigQuery or Cloud Storage data in atlantean-land-415108. Check the principal and resource in the log entry. Access is governed in the dev repo's governance/ folder (mohamed1205/dev_agent)."
+      }
+
+      depends_on = [google_project_iam_audit_config.storage_data_read]
+    }
+  next_step: >-
+    Merge to record "we'll apply this", then a person runs the manual steps (or applies the Terraform).
+    The finding stays until the detect step's check passes; later runs only remind.
+alternatives:
+  - >-
+    Alert on BigQuery only for now (filter on bigquery.googleapis.com alone) and leave Cloud Storage Data
+    Read audit logs off to avoid their cost; refused bucket reads then stay unlogged and unalerted.
+  - Close this PR without merging to not turn the alerting on; it isn't proposed again for a while.
