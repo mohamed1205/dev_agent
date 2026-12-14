@@ -1,0 +1,70 @@
+id: 3d978c3b
+kind: rule_unmet
+group: rules
+created_at: "2026-12-14T17:14:34Z"
+summary: The gold table sales.daily_branch_margin has a live contact_phone column that no file in the repo defines or writes, and the scanner found phone numbers in the table
+subject:
+  rule: customer-phone-not-in-gold-or-exports
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.sales.daily_branch_margin
+evidence:
+  - check: live columns of atlantean-land-415108.sales.daily_branch_margin (detect step, this run)
+    result: contact_phone STRING is in the live gold table. By its name, it's a phone number in the gold layer.
+  - check: bigquery_tables/sales/daily_branch_margin.sql and bigquery_tables/migrations/V202611281548__sales_daily_branch_margin_create.sql
+    result: Neither defines contact_phone; no file in the repo names it (searched every file outside .agent-tmp/).
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:334
+    result: The pipeline's margin MERGE never selects customer_phone or contact_phone (columns at lines 408-410); the exports list their columns (lines 472 and 487) without either. The pipeline's code doesn't put the phone in gold or in the exports.
+  - check: sdp-dev table profile of atlantean-land-415108.sales.daily_branch_margin (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "Names PHONE_NUMBER and PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-10T16:36:55.762390Z\". Column profiles weren't read this run, so which column holds them is not checked."
+  - check: "pa logs bigquery-dev --filter 'logName:\"cloudaudit.googleapis.com%2Factivity\" AND protoPayload.serviceName=\"bigquery.googleapis.com\" AND protoPayload.resourceName:\"tables/daily_branch_margin\"' --since 30d --limit 20"
+    result: "Two events: a Query job by maint-deploy@atlantean-land-415108.iam.gserviceaccount.com at \"2026-11-28T16:25:14.400491Z\" (likely the create migration), and an InsertJob by a user account at \"2026-12-05T14:31:27.919556Z\". No UpdateTable or PatchTable events. The events don't say which job added contact_phone; it's not known."
+  - check: s3-dev exports (macie-dev)
+    result: Not checked by a scanner. macie-dev reports no discovery for the AWS account, so the S3 export files are not profiled. The export code selects no phone column.
+risk:
+  level: high
+  why: >-
+    The scanner found phone numbers in a gold table that reports and people use, which the business rule
+    forbids. The column is outside the repo's definition, so nothing reviewed it and the pipeline's checks don't
+    know it's there. Whether it still holds values now is not checked; the profile shows what was there on
+    2026-12-10.
+proposal: fix_pipeline
+remediation:
+  summary: >-
+    Find out who added contact_phone and why, drop it from the live table with a migration, and add a
+    check that fails the run before any gold write if a phone column appears in the sales dataset.
+  suggested_change: |
+    --- /dev/null
+    +++ b/bigquery_tables/migrations/V<timestamp>__sales_daily_branch_margin_drop_contact_phone.sql
+    @@ -0,0 +1 @@
+    +ALTER TABLE sales.daily_branch_margin DROP COLUMN IF EXISTS contact_phone;
+    --- a/dags/pos_branch_margin_daily.py
+    +++ b/dags/pos_branch_margin_daily.py
+    @@ -144,7 +144,16 @@
+             location=LOCATION,
+         )
+    +    # Business rule customer-phone-not-in-gold-or-exports: no phone column in the gold dataset. Reads the schema only.
+    +    check_no_phone_in_gold = BigQueryCheckOperator(
+    +        task_id="check_no_phone_in_gold",
+    +        sql="SELECT COUNT(*) = 0 FROM `atlantean-land-415108.sales.INFORMATION_SCHEMA.COLUMNS` "
+    +            "WHERE REGEXP_CONTAINS(LOWER(column_name), r'phone')",
+    +        use_legacy_sql=False,
+    +        location=LOCATION,
+    +    )
+
+         waits = [wait_for_pos_ruh, wait_for_pos_jed, wait_for_pos_dmm, wait_for_products]
+         is_scheduled_run >> waits
+         waits >> process_dates
+    +    check_no_phone_in_gold >> process_dates
+         process_dates >> [export_margin_to_s3, export_stock_alerts_to_s3, check_transaction_id_unique]
+  next_step: >-
+    Open a Pipeline request for pos-branch-margin-daily that quotes the rule ("Customer phone numbers never
+    reach the gold tables or the AWS exports") and this finding (3d978c3b), asking for the schema check and
+    the migration that drops contact_phone. First confirm with whoever added the column that nothing needs it.
+  manual_steps:
+    - "See who ran the job of \"2026-12-05T14:31:27Z\" and what it did (run by a person with access to the project's audit logs and job history): pa logs bigquery-dev --filter 'logName:\"cloudaudit.googleapis.com%2Factivity\" AND protoPayload.resourceName:\"tables/daily_branch_margin\"' --since 30d, then ask that person why contact_phone was added and what reads it."
+    - "Confirm the column is still there: bq show --schema --format=prettyjson atlantean-land-415108:sales.daily_branch_margin"
+    - "Until the migration is deployed, restrict who reads the column: a policy tag on contact_phone (the BigQuery guide's 'Protecting sensitive data' steps), or a person who may drop it runs: ALTER TABLE `atlantean-land-415108.sales.daily_branch_margin` DROP COLUMN contact_phone"
+    - "Dropped columns stay recoverable through BigQuery time travel (7 days by default); decide with the data owner whether that's acceptable."
+    - "Ask that contact_phone be added to the repo's table definition (bigquery_tables/sales/daily_branch_margin.sql) only if the rule changes; otherwise it stays out."
+alternatives:
+  - "If contact_phone holds something other than customer phone numbers (a branch's contact number, for example), say so with @claude on this PR; the rule wouldn't cover it, and the finding becomes a schema-drift and protection matter instead."

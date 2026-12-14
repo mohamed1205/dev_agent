@@ -1,0 +1,97 @@
+id: c2e89111
+kind: rule_unmet
+group: rules
+created_at: "2026-12-14T17:14:34Z"
+summary: pos-branch-margin-daily writes customer_phone as received into stg_pos.pos_transactions; the new staging rule allows only a SHA-256 customer_key there
+subject:
+  rule: customer-phone-not-in-staging
+  pipeline: pos-branch-margin-daily
+  resource: atlantean-land-415108.stg_pos.pos_transactions
+evidence:
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:131
+    result: pos_typed selects customer_phone from raw_pos.pos_transactions unchanged (no hashing).
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:215
+    result: The staging MERGE writes customer_phone (UPDATE line 226, INSERT lines 230 and 234); no customer_key column is made.
+  - check: bigquery_tables/stg_pos/pos_transactions.sql:13
+    result: The table definition has customer_phone STRING ("for customer service look-ups") and no customer_key.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml:61
+    result: The spec says staging "Keeps customer_phone for customer service"; it was built before this rule existed.
+  - check: live columns of atlantean-land-415108.stg_pos.pos_transactions (detect step, this run)
+    result: customer_phone STRING is in the live table; there is no customer_key column.
+  - check: sdp-dev table profile of atlantean-land-415108.stg_pos.pos_transactions (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "Names PHONE_NUMBER and PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:15.607166Z\". Column profiles weren't read this run, so which column holds them is not checked."
+  - check: dataplex-dev quality checks on the pipeline's tables
+    result: No check covers customer_phone or customer_key.
+risk:
+  level: high
+  why: >-
+    Personal data (customer phone numbers) is kept in the staging layer, which the business rule forbids.
+    Everyone who can read stg_pos can read them, and the cleaned staging table is the one analysts and later
+    jobs are meant to use. This run didn't review who reads stg_pos; the access review covers that.
+proposal: fix_pipeline
+remediation:
+  summary: >-
+    Hash the phone number on its way into staging and keep only the hash as customer_key: change the typing
+    step and the staging MERGE, change the table definition (customer_key in place of customer_phone), and
+    move the existing rows over in a migration. Customer service look-ups that need the phone itself must
+    then use raw_pos (restricted) or the hash, which the data owner decides.
+  suggested_change: |
+    --- a/dags/sql/pos_branch_margin_daily/process_dates.sql
+    +++ b/dags/sql/pos_branch_margin_daily/process_dates.sql
+    @@ -128,7 +128,7 @@
+         SAFE_CAST(TRIM(amount) AS NUMERIC) AS amount,
+         UPPER(TRIM(currency)) AS currency,
+         payment_method,
+    -    customer_phone,
+    +    TO_HEX(SHA256(customer_phone)) AS customer_key,
+         cashier_id
+       FROM `atlantean-land-415108.raw_pos.pos_transactions`
+       WHERE _PARTITIONDATE = d;
+    @@ -212,7 +212,7 @@
+       MERGE `atlantean-land-415108.stg_pos.pos_transactions` AS t
+       USING (
+         SELECT transaction_id, branch_code, transaction_date, transaction_time, transaction_type, product_sku,
+    -      quantity, unit_price, amount, currency, payment_method, customer_phone, cashier_id
+    +      quantity, unit_price, amount, currency, payment_method, customer_key, cashier_id
+         FROM pos_typed
+    @@ -223,15 +223,15 @@
+         transaction_type = s.transaction_type, product_sku = s.product_sku, quantity = s.quantity,
+         unit_price = s.unit_price, amount = s.amount, currency = s.currency, payment_method = s.payment_method,
+    -    customer_phone = s.customer_phone, cashier_id = s.cashier_id, folder_date = d,
+    +    customer_key = s.customer_key, cashier_id = s.cashier_id, folder_date = d,
+         _source_uri = folder_uri, _load_id = load_id, _loaded_at = CURRENT_TIMESTAMP()
+       WHEN NOT MATCHED THEN INSERT (
+         transaction_id, branch_code, transaction_date, transaction_time, transaction_type, product_sku, quantity,
+    -    unit_price, amount, currency, payment_method, customer_phone, cashier_id, folder_date,
+    +    unit_price, amount, currency, payment_method, customer_key, cashier_id, folder_date,
+         _source_uri, _load_id, _loaded_at)
+       VALUES (
+         s.transaction_id, s.branch_code, s.transaction_date, s.transaction_time, s.transaction_type, s.product_sku,
+    -    s.quantity, s.unit_price, s.amount, s.currency, s.payment_method, s.customer_phone, s.cashier_id, d,
+    +    s.quantity, s.unit_price, s.amount, s.currency, s.payment_method, s.customer_key, s.cashier_id, d,
+         folder_uri, load_id, CURRENT_TIMESTAMP());
+    --- a/bigquery_tables/stg_pos/pos_transactions.sql
+    +++ b/bigquery_tables/stg_pos/pos_transactions.sql
+    @@ -10,7 +10,7 @@
+       currency STRING NOT NULL OPTIONS(description = "Currency code; always SAR"),
+       payment_method STRING OPTIONS(description = "Payment method"),
+    -  customer_phone STRING OPTIONS(description = "Customer phone number as received, for customer service look-ups. Personal data: never copied to the sales dataset or the AWS exports"),
+    +  customer_key STRING OPTIONS(description = "SHA-256 (lowercase hex) of the customer phone number as received; never the phone itself"),
+       cashier_id STRING OPTIONS(description = "Cashier id"),
+    # And a new migration (the CI/CD agent writes it from the definition change), in this order:
+    #   ALTER TABLE stg_pos.pos_transactions ADD COLUMN IF NOT EXISTS customer_key STRING;
+    #   UPDATE stg_pos.pos_transactions SET customer_key = TO_HEX(SHA256(customer_phone)) WHERE customer_phone IS NOT NULL;
+    #   ALTER TABLE stg_pos.pos_transactions DROP COLUMN IF EXISTS customer_phone;
+    # And the spec: pipeline.yaml line 61, "Keeps customer_phone for customer service" -> "Keeps only customer_key, the SHA-256 of the phone".
+  next_step: >-
+    Open a Pipeline request for pos-branch-margin-daily that quotes the rule ("Customer phone numbers never
+    reach the staging layer: stg_pos keeps only a SHA-256 customer_key, never the phone itself") and this
+    finding (c2e89111). The pipeline builder makes the change; the CI/CD agent adds the migration and the
+    test for the rule's example.
+  manual_steps:
+    - "Decide with the data owner where customer service look-ups go once staging holds only the hash (raw_pos, with its access restricted, or a look-up by hash)."
+    - "Confirm how the phone is normalised before hashing (as received, or trimmed / in one format). The rule's example in business_logic.md gives the expected hash; the test made from it checks this. The suggested change hashes the value as received."
+    - "After the fixed pipeline and the migration are deployed, check the live schema has customer_key and no customer_phone: bq show --schema --format=prettyjson atlantean-land-415108:stg_pos.pos_transactions"
+    - "Dropped columns stay recoverable through BigQuery time travel (7 days by default); decide with the data owner whether that's acceptable."
+alternatives:
+  - "If staging must keep the phone for customer service, change the rule in business_logic.md (a normal PR) instead, and protect the column with a policy tag; then comment @claude on this PR to retire this finding."
