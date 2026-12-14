@@ -1,0 +1,61 @@
+id: 0b5a483a
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-14T17:05:55Z"
+summary: >-
+  The user moustaf40m@gmail.com has admin on gs://atlantean-land-415108-dev-data because they hold
+  roles/owner on the project, and the bucket's default legacy owner grants to projectOwner give every
+  project owner bucket and object ownership.
+subject:
+  principal: user:moustaf40m@gmail.com
+  resource: gs://atlantean-land-415108-dev-data
+  access: admin
+  via:
+    - bucket grant roles/storage.legacyBucketOwner to projectOwner:atlantean-land-415108, which means every holder of roles/owner
+    - bucket grant roles/storage.legacyObjectOwner to projectOwner:atlantean-land-415108, which means every holder of roles/owner
+    - project atlantean-land-415108 role roles/owner
+  account: atlantean-land-415108
+evidence:
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy, from the detect step)
+    result: >-
+      The bucket's IAM policy holds only the default convenience grants (legacy owner roles to projectEditor and
+      projectOwner, legacy reader roles to projectViewer). No allUsers or allAuthenticatedUsers. Uniform
+      bucket-level access is on.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy)
+    result: >-
+      This user holds roles/owner on project atlantean-land-415108, together with the service account
+      terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com; they are the only owners in the snapshot.
+  - check: pa logs gcs-dev, cloudresourcemanager SetIamPolicy on projects/atlantean-land-415108, last 30 days
+    result: >-
+      This user made the project IAM policy calls in the window ("2026-12-05T13:08:18Z" to "2026-12-11T15:44:17Z"),
+      each with an empty policy delta. No event in the window adds roles/owner for them; the grant is older than 30 days.
+  - check: pa logs gcs-dev, storage.setIamPermissions on buckets/atlantean-land-415108-dev-data, last 30 days
+    result: No bucket IAM change in the last 30 days.
+  - check: .platform-agents/config.yaml governance.internal_domains
+    result: gmail.com is listed as an internal domain, so the account isn't flagged external.
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether it holds personal or confidential data is not checked.
+  - check: gcloud storage buckets describe gs://atlantean-land-415108-dev-data
+    result: refused; public_access_prevention is not checked.
+risk:
+  level: medium
+  why: >-
+    A person's account with admin on all the bucket's files through a default grant: project owners own every
+    file of this bucket through its projectOwner grants, whether or not they need the data. It is a personal
+    consumer account (gmail.com), so it has none of an organisation's account controls. The client lists gmail.com
+    as internal, and this user appears to administer the project, so keeping the access is likely; that is for a
+    person to decide.
+proposal: revoke
+remediation:
+  summary: >-
+    Either approve this access (the project's administrator), or remove the default file ownership that
+    project owners get on this bucket. Don't remove roles/owner from the user without another owner in place.
+  manual_steps:
+    - "Before anything, confirm another person can administer the project; removing the last human owner can lock people out."
+    - "To remove only the default file ownership for all project owners (see also finding e0f1404d): gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectOwner:atlantean-land-415108 --role=roles/storage.legacyObjectOwner (owners can still change the bucket's IAM, so this removes default access, not the ability to grant it)."
+    - "To remove the user's project ownership, after another owner exists: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=user:moustaf40m@gmail.com --role=roles/owner"
+  next_step: A person decides between approving and the steps; the next daily run checks it.
+alternatives:
+  - 'To keep this access, comment on the PR: "@claude this access is approved: <reason>". The agent then adds it to governance/access/gcs-dev.yaml with a link to your comment.'
