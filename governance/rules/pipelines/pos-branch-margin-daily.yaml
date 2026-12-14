@@ -1,0 +1,195 @@
+pipeline: pos-branch-margin-daily
+files_sha256: f25a67bd19c29be2bbff28655c5fce9a66ccc80412a11712a8d409275f4016b8
+rules_sha256: c459bad2ec4a60c2521912ed57623a9034b440a30317e9648419696835054e1a
+checks_sha256: 8be3417412219edecad6d369affa1a0eed5d40f302289f6af5d5b18882d05b8e
+schema_sha256: 9394ca2abd543597dd7f95129275b5d1f198d94b4d050130f7662c3a12d9f2ee
+verified_at: "2026-12-14T17:14:34Z"
+rules:
+  - rule: sale-cost-valid-product-version
+    status: met
+    steps:
+      - step: process_dates (sales.dim_product rebuild)
+        column: valid_from, valid_to
+        verdict: preserved
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 298
+            note: valid_to is the day before the next version's valid_from (9999-12-31 for the last), so a SKU's versions never overlap and each date falls in at most one version.
+      - step: process_dates (cost guard)
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 321
+            note: Counts the affected days' sales with no product version valid on their transaction_date and RAISEs (line 328) before the margin is written, so no sale is costed without its version.
+      - step: process_dates (sales.daily_branch_margin MERGE)
+        column: cost_sar
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 367
+            note: Joins dim_product ON p.sku = s.product_sku AND s.transaction_date BETWEEN p.valid_from AND p.valid_to (line 368); cost = quantity * unit_cost_sar of that version (line 364).
+  - rule: late-sales-rebuild-own-day
+    status: met
+    steps:
+      - step: process_dates (late-sale guard)
+        column: transaction_date
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 143
+            note: Rows dated more than 3 days before the folder date fail the date (RAISE at line 153); up to 3 days late is accepted.
+      - step: process_dates (affected days)
+        column: sales_date
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 198
+            note: The affected days are the folder's day, every transaction_date in the folder's sales, and the earlier date of any transaction already in staging.
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 334
+            note: The margin MERGE rebuilds every affected day from stg_pos.pos_transactions by transaction_date (line 348), so a late sale lands in its own sales_date.
+      - step: process_dates (margin export)
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 465
+            note: Re-exports the file of every affected day, so the rebuilt day reaches the S3 copy (export_margin_to_s3, replace=True).
+  - rule: gross-margin-refunds
+    status: unknown
+    steps:
+      - step: process_dates (sales.daily_branch_margin MERGE)
+        column: gross_margin_sar
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 394
+            note: gross_margin_sar = revenue_sar - cost_sar.
+      - step: process_dates (sales.daily_branch_margin MERGE)
+        column: revenue_sar, cost_sar
+        verdict: unknown
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 380
+            note: revenue_sar = SUM(amount) and cost_sar = SUM(quantity * unit_cost_sar) over SALE and REFUND rows alike; refunds reduce them only if the source sends REFUND rows with negative quantity and amount.
+          - file: bigquery_tables/stg_pos/pos_transactions.sql
+            line: 8
+            note: The DDL describes quantity and amount (line 10) as negative for refunds, but no step checks the sign; the typing guard (process_dates.sql line 138) checks only that they parse. Only the source data could show it.
+  - rule: dim-product-one-current-version
+    status: met
+    steps:
+      - step: process_dates (sales.dim_product rebuild)
+        column: is_current
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 300
+            note: is_current is true only for the version with no later valid_from per sku, so exactly one per sku; the MERGE deletes rows not in the rebuild (line 318). Repeated SKUs in a snapshot fail the date (line 159).
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 271
+            note: A new version starts only when name, category, unit_cost_sar or list_price_sar differs from the previous snapshot; the MERGE updates a row only when a value differs (line 306).
+          - file: .agent-tmp/governance/work/rules.json (dataplex-dev check sales-dim-product-dq / sku/uniqueness_expectation/uniqueness)
+            note: "Failing (passed false, last_run 2026-12-14T14:44:19Z), but it isn't evidence for this rule: it's an unnamed uniqueness check on sku over every row, and an SCD type 2 table holds one row per version, so sku repeats by design. It doesn't test one current version per sku. Not counted; see the PR."
+  - rule: daily-branch-margin-one-row-per-branch-day
+    status: met
+    steps:
+      - step: process_dates (sales.daily_branch_margin MERGE)
+        column: branch_code, sales_date
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 371
+            note: Builds affected day x ['RUH', 'JED', 'DMM'] and LEFT JOINs the sales, grouped by day and branch (line 387), so each day gets exactly one row per branch, zeros when none.
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 118
+            note: branch_code is typed to RUH, JED or DMM only; any other value fails the date (line 146).
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 402
+            note: MERGE ON sales_date and branch_code; rows of affected days not rebuilt are deleted (line 414).
+      - step: process_dates (margin export)
+        verdict: preserved
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 472
+            note: Each day's export selects that day's rows from the table as they are.
+  - rule: missing-inventory-not-zero-stock
+    status: met
+    steps:
+      - step: process_dates (raw_pos.inventory load)
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 107
+            note: A missing inventory file leaves the date's partition empty (DELETE at line 111); no rows are made up.
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 189
+            note: An unreadable or missing on_hand_qty fails the date rather than becoming 0.
+      - step: process_dates (sales.stock_cover_alerts MERGE)
+        column: on_hand_qty
+        verdict: enforced
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 434
+            note: Alerts come only from stg_pos.inventory rows that arrived for the day; a branch with no file has no rows, so no out_of_stock alert. The export (line 487) selects those rows only.
+  - rule: customer-phone-not-in-gold-or-exports
+    status: unmet
+    finding: 3d978c3b
+    data_classes:
+      - object: atlantean-land-415108.sales.daily_branch_margin
+        classes: [PHONE_NUMBER]
+        catalog: sdp-dev
+        profiled: "2026-12-10T16:36:55.762390Z"
+    steps:
+      - step: process_dates (sales.daily_branch_margin MERGE)
+        column: customer_phone
+        verdict: preserved
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 346
+            note: day_sales selects no customer_phone; the MERGE writes only the business and provenance columns (lines 408-410).
+      - step: process_dates (exports)
+        column: customer_phone
+        verdict: preserved
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 472
+            note: Both exports list their columns (also line 487); no phone column is selected, and contact_phone isn't either.
+      - step: sales.daily_branch_margin (live table)
+        column: contact_phone
+        verdict: violated
+        evidence:
+          - file: .agent-tmp/governance/work/rules.json (live_columns)
+            note: The live table has contact_phone STRING, a phone column in the gold layer by its name.
+          - file: bigquery_tables/sales/daily_branch_margin.sql
+            line: 1
+            note: The definition has no contact_phone, and no file in the repo writes it; what added it is not known.
+          - file: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+            note: sdp-dev's table profile of sales.daily_branch_margin names PHONE_NUMBER (profiled 2026-12-10T16:36:55Z). Its column profiles weren't read, so which column holds it is not checked.
+  - rule: customer-phone-not-in-staging
+    status: unmet
+    finding: c2e89111
+    data_classes:
+      - object: atlantean-land-415108.stg_pos.pos_transactions
+        classes: [PHONE_NUMBER]
+        catalog: sdp-dev
+        profiled: "2026-12-11T13:31:15.607166Z"
+    steps:
+      - step: process_dates (typing into pos_typed)
+        column: customer_phone
+        verdict: violated
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 131
+            note: customer_phone is carried from raw_pos.pos_transactions as it is, not hashed.
+      - step: process_dates (stg_pos.pos_transactions MERGE)
+        column: customer_phone
+        verdict: violated
+        evidence:
+          - file: dags/sql/pos_branch_margin_daily/process_dates.sql
+            line: 215
+            note: The MERGE writes customer_phone into staging (update line 226, insert lines 230 and 234); no customer_key is made.
+          - file: bigquery_tables/stg_pos/pos_transactions.sql
+            line: 13
+            note: The staging DDL defines customer_phone STRING and no customer_key; the live table has customer_phone STRING too.
+          - file: pipelines/pos-branch-margin-daily/pipeline.yaml
+            line: 61
+            note: The spec says staging "Keeps customer_phone for customer service", which this rule now forbids.
