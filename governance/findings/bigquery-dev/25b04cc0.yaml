@@ -6,8 +6,9 @@ summary: >-
   One project-wide role binding, the Dataflow service agent role (roles/dataflow.serviceAgent) on project
   atlantean-land-415108, gives 1 principal, Google's own Dataflow service agent, admin on 2 datasets this review holds back:
   dev_raw and sales (gold, personal data). Google adds this binding when the Dataflow API is turned on, and no pipeline in
-  the repo uses Dataflow. It is proposed for keeping, and stays open until a person approves it in a comment or turns
-  Dataflow off. Both rows were in the merged PR #94.
+  the repo uses Dataflow. It is kept: a person approved it in a comment on PR #101
+  (https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977), and both rows are in the approved baseline.
+  Both rows were in the merged PR #94.
 subject:
   cause: "account: project atlantean-land-415108 role roles/dataflow.serviceAgent"
   rows:
@@ -52,8 +53,9 @@ risk:
   why: >-
     Admin on gold is high by the BigQuery guide, and sales holds personal data. The account is Google-managed and acts only
     for Dataflow jobs in this project, so the practical exposure is anyone who can launch a Dataflow job here; nothing in the
-    repo needs it. It stays rated high until a person approves it.
+    repo needs it. The rating stays high; a person approved keeping it on PR #101.
 proposal: keep
+decision: approve
 remediation:
   summary: >-
     This is a platform service agent: Google runs Dataflow as this identity, and revoking its role breaks Dataflow (Google

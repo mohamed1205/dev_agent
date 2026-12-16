@@ -6,8 +6,9 @@ summary: >-
   One project-wide role binding, the Sensitive Data Protection service agent role (roles/dlp.serviceAgent) on project
   atlantean-land-415108, gives 1 principal, Google's own DLP service agent, admin on 2 datasets this review holds back:
   dev_raw and sales (gold, personal data). Google manages this binding for the DLP API, which the sdp-dev scanner uses. The
-  same rows are also reached by roles/dlp.projectdriver (finding 73e399d6). It is proposed for keeping, and stays open until a
-  person approves it in a comment. Both rows were in the merged PR #94.
+  same rows are also reached by roles/dlp.projectdriver (finding 73e399d6). It is kept: a person approved it in a comment on
+  PR #101 (https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977), and both rows are in the approved
+  baseline. Both rows were in the merged PR #94.
 subject:
   cause: "account: project atlantean-land-415108 role roles/dlp.serviceAgent"
   rows:
@@ -51,9 +52,10 @@ risk:
   level: high
   why: >-
     Admin on gold is high by the BigQuery guide, and sales holds personal data. The account is Google-managed and acts only for
-    Sensitive Data Protection in this project, which the platform's own scanner needs. It stays rated high until a person
-    approves it.
+    Sensitive Data Protection in this project, which the platform's own scanner needs. The rating stays high; a person
+    approved keeping it on PR #101.
 proposal: keep
+decision: approve
 remediation:
   summary: >-
     This is a platform service agent whose role Google manages: leave it in place and approve it with a comment. Removing it

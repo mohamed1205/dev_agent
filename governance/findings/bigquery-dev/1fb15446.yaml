@@ -28,6 +28,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding a1ade40f proposed revoking the dataset path only; the detect step now marks this account as a
         platform service agent, so this finding proposes keeping it.
@@ -56,6 +58,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding 0e55139f proposed revoking the dataset path only; the detect step now marks this account as a
         platform service agent, so this finding proposes keeping it.
@@ -84,6 +88,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding 4e9b2536 proposed revoking the dataset path only; the detect step now marks this account as a
         platform service agent, so this finding proposes keeping it.
@@ -112,6 +118,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding 17aacf78 proposed revoking the dataset path only; the detect step now marks this account as a
         platform service agent, so this finding proposes keeping it.
@@ -171,7 +179,7 @@ remediation:
     - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor"
     - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com --role=roles/editor"
     - "What they lose: Editor on the whole project (Compute Engine, Cloud Storage and every other service), not only BigQuery."
-    - "Leave serviceAccount:537298433453@cloudservices.gserviceaccount.com in roles/editor: it is Google's own service agent, and it needs no other grant. Approve its rows with a comment (see alternatives)."
+    - "Leave serviceAccount:537298433453@cloudservices.gserviceaccount.com in roles/editor: it is Google's own service agent, and it needs no other grant. Its rows were approved by a person's comment on PR #101 (https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977) and are in the approved baseline."
 alternatives:
   - "To keep any of it, comment on PR #94 or this PR: @claude this access is approved: <reason>, naming the principals or datasets you mean (for example the Google APIs service agent 537298433453@cloudservices). The agent then adds those rows to governance/access/bigquery-dev.yaml with a link to your comment."
   - "Remove only the projectWriters entries (finding 9465ed8a) if the two default accounts must keep Editor for other reasons; they still write through the Editor role itself, so their rows stay."

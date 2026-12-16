@@ -6,8 +6,9 @@ summary: >-
   One project-wide role binding, Owner (roles/owner) on project atlantean-land-415108, gives 2 principals, the user
   moustaf40m@gmail.com and the terrafor-dev service account, admin on all 4 reviewed datasets (dev_raw, raw_pos, stg_pos and
   sales; 8 rows). Owner is the broadest role there is: its holders administer the project and can give themselves any access,
-  so revoking their dataset access alone changes nothing. Both are proposed for keeping, approved by a person's comment.
-  All 8 rows were in the merged PR #94.
+  so revoking their dataset access alone changes nothing. Both are kept: a person approved them as the account owners in a
+  comment on PR #101 (https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977), and all 8 rows are in the
+  approved baseline. All 8 rows were in the merged PR #94.
 subject:
   cause: "account: project atlantean-land-415108 role roles/owner"
   rows:
@@ -109,9 +110,11 @@ evidence:
 risk:
   level: high
   why: >-
-    Admin on gold is high by the BigQuery guide, the datasets hold personal data, and the path is project Owner. It stays rated
-    high until a person approves it; revoking the dataset paths would not lower it, since an Owner can grant itself any access.
+    Admin on gold is high by the BigQuery guide, the datasets hold personal data, and the path is project Owner. The rating
+    stays high (a person approved keeping it on PR #101); revoking the dataset paths would not lower it, since an Owner can
+    grant itself any access.
 proposal: keep
+decision: approve
 remediation:
   summary: >-
     These are the project's owners: keep them, approved by a person's comment. What would reduce the risk is fewer, narrower

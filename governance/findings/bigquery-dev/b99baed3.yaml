@@ -6,8 +6,9 @@ summary: >-
   A default grant: every BigQuery dataset is created with an entry for special:projectOwners, which means "every holder of
   the project's Owner role administers this dataset". All 4 reviewed datasets (dev_raw, raw_pos, stg_pos and sales) still
   have it, so the 2 project owners, the user moustaf40m@gmail.com and the terrafor-dev service account, are admins of each
-  (8 rows). Both are account owners, so this is proposed for keeping, approved by a person's comment. All 8 rows were in
-  the merged PR #94.
+  (8 rows). Both are account owners, and a person approved keeping them in a comment on PR #101
+  (https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977); all 8 rows are in the approved baseline. All
+  8 rows were in the merged PR #94.
 subject:
   cause: "default: dataset grants to special:projectOwners, which means every holder of roles/owner"
   rows:
@@ -105,8 +106,9 @@ risk:
   level: high
   why: >-
     A default grant giving admin on gold, on datasets that hold personal data. Removing the entry would not lower it: the
-    Owner role itself carries full BigQuery permissions. It stays rated high until a person approves it.
+    Owner role itself carries full BigQuery permissions. The rating stays high; a person approved keeping it on PR #101.
 proposal: keep
+decision: approve
 remediation:
   summary: >-
     Keep it, approved by a person's comment: the principals it reaches are the project's owners, and removing the

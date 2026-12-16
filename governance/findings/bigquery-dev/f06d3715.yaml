@@ -5,7 +5,9 @@ created_at: "2026-12-16T09:34:11Z"
 summary: >-
   A direct grant on one dataset: stg_pos's access list names the user moustaf40m@gmail.com as OWNER (BigQuery adds a
   dataset's creator this way), giving 1 principal admin on 1 staging dataset that holds personal data. The user is also a
-  project owner, so it is proposed for keeping, approved by a person's comment. The row was in the merged PR #94.
+  project owner, so it is proposed for keeping, and a person approved it in a comment on PR #101
+  (https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977); the row is in the approved baseline. The row
+  was in the merged PR #94.
 subject:
   cause: "direct: dataset grant OWNER on atlantean-land-415108.stg_pos"
   rows:
@@ -38,9 +40,10 @@ risk:
   level: high
   why: >-
     Admin on a staging dataset is rated one level above the guide's medium because the scanner found personal data in it.
-    Removing the direct entry would not lower it: the user's project Owner role still gives admin. It stays rated high until
-    a person approves it.
+    Removing the direct entry would not lower it: the user's project Owner role still gives admin. The rating stays high; a
+    person approved keeping it on PR #101.
 proposal: keep
+decision: approve
 remediation:
   summary: >-
     Keep it, approved by a person's comment. Optionally remove the direct entry to keep the access list tidy; the user keeps

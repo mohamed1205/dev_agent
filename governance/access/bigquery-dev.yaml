@@ -104,3 +104,149 @@ approved:
     via:
       - project atlantean-land-415108 role roles/dataplex.serviceAgent
     reason: "existing access when governance started"
+  # Approved by comment on PR #101 (findings 25b04cc0, ecc8c784, 73e399d6, 5c1d7bda, 60c969c0, b99baed3, dc7c850c,
+  # d2ee186d, ba284710, f06d3715, and the 537298433453@cloudservices rows of 1fb15446 and 9465ed8a).
+  - principal: serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataflow.serviceAgent
+    reason: "Google runs its own services as them, and dataplex-dev and sdp-dev depend on the Dataplex and DLP agents"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataflow.serviceAgent
+    reason: "Google runs its own services as them, and dataplex-dev and sdp-dev depend on the Dataplex and DLP agents"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataplex.serviceAgent
+    reason: "Google runs its own services as them, and dataplex-dev and sdp-dev depend on the Dataplex and DLP agents"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dataplex.serviceAgent
+    reason: "Google runs its own services as them, and dataplex-dev and sdp-dev depend on the Dataplex and DLP agents"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dlp.projectdriver
+      - project atlantean-land-415108 role roles/dlp.serviceAgent
+    reason: "Google runs its own services as them, and dataplex-dev and sdp-dev depend on the Dataplex and DLP agents"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/dlp.projectdriver
+      - project atlantean-land-415108 role roles/dlp.serviceAgent
+    reason: "Google runs its own services as them, and dataplex-dev and sdp-dev depend on the Dataplex and DLP agents"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/editor
+      - dataset grant WRITER special:projectWriters
+    reason: "the Google APIs service agent: Google runs its own services as them"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/editor
+      - dataset grant WRITER special:projectWriters
+    reason: "the Google APIs service agent: Google runs its own services as them"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/editor
+      - dataset grant WRITER special:projectWriters
+    reason: "the Google APIs service agent: Google runs its own services as them"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: write
+    via:
+      - project atlantean-land-415108 role roles/editor
+      - dataset grant WRITER special:projectWriters
+    reason: "the Google APIs service agent: Google runs its own services as them"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.dev_raw
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.raw_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.stg_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+    resource: atlantean-land-415108.sales
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: user:moustaf40m@gmail.com
+    resource: atlantean-land-415108.dev_raw
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+      - dataset grant OWNER
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: user:moustaf40m@gmail.com
+    resource: atlantean-land-415108.raw_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+      - dataset grant OWNER
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: user:moustaf40m@gmail.com
+    resource: atlantean-land-415108.stg_pos
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+      - dataset grant OWNER
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
+  - principal: user:moustaf40m@gmail.com
+    resource: atlantean-land-415108.sales
+    access: admin
+    via:
+      - project atlantean-land-415108 role roles/owner
+      - dataset grant OWNER special:projectOwners
+      - dataset grant OWNER
+    reason: "they are the account owners"
+    approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"

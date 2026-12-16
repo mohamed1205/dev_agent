@@ -27,6 +27,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding a1ade40f proposed revoking the dataset path; the detect step now marks this account as a platform
         service agent. Removing the projectWriters entry still removes this path, but the account keeps write through its own
@@ -56,6 +58,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding 0e55139f proposed revoking the dataset path; the detect step now marks this account as a platform
         service agent. It keeps write through its own Editor role (finding 1fb15446).
@@ -84,6 +88,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding 4e9b2536 proposed revoking the dataset path; the detect step now marks this account as a platform
         service agent. It keeps write through its own Editor role (finding 1fb15446).
@@ -112,6 +118,8 @@ subject:
       keep_reason: platform_agent
       state: decided
       pr: 94
+      decision: approve
+      approved_in: "https://github.com/mohamed1205/dev_agent/pull/101#issuecomment-7768199977"
       note: >-
         The per-row finding 17aacf78 proposed revoking the dataset path; the detect step now marks this account as a platform
         service agent. It keeps write through its own Editor role (finding 1fb15446).
