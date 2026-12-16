@@ -1,0 +1,34 @@
+id: bbb9c382
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  The bigquery-dev glossary rates atlantean-land-415108.raw_pos.pos_transactions.transaction_id internal, but
+  discovery now classifies it PERSON_NAME (personal). This PR updates the glossary entry for review; the protection
+  is in 3afb5563.
+subject:
+  resource: atlantean-land-415108.raw_pos.pos_transactions.transaction_id
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+evidence:
+  - check: governance/glossary/bigquery-dev.yaml, before this PR
+    result: "Transaction ID, sensitivity internal, basis name-only, confidence high, no catalog_classes, not marked for review."
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:17.550686Z\"."
+  - check: bigquery-dev live schema (detect step, this run)
+    result: "STRING NULLABLE, no policy tag; its description says it is the transaction id as in the POS file."
+risk:
+  level: medium
+  why: >-
+    The glossary is what people go by: while it says internal, nobody protects the column. Rated from discovery's
+    classification (personal, moderate); the column's metadata points to a transaction id, so it may be a false positive.
+proposal: protect
+remediation:
+  summary: >-
+    This PR sets the entry to sensitivity personal, catalog_classes [PERSON_NAME], basis catalog, confidence low,
+    needs_review true, with a question for the reviewer. A reviewer confirms or corrects it.
+  manual_steps:
+    - "Review the entry atlantean-land-415108.raw_pos.pos_transactions.transaction_id in governance/glossary/bigquery-dev.yaml in this PR."
+    - "If the column does hold person names, keep the entry and protect the column with the steps of finding 3afb5563."
+    - "If it doesn't, comment @claude on this PR that discovery's classification is a false positive, with the reason; the agent sets the entry back to internal and records the reason."
+  next_step: "Review the glossary change with finding 3afb5563."

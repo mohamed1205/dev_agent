@@ -1,0 +1,55 @@
+id: 18454fb1
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  Discovery classifies atlantean-land-415108.raw_pos.pos_transactions.branch_code as person names (PERSON_NAME,
+  personal), and it has no policy tag. Its name and description say it is a branch code, so this may be a false
+  positive a person should confirm before tagging.
+subject:
+  resource: atlantean-land-415108.raw_pos.pos_transactions.branch_code
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:17.550686Z\". The table is not public (visibility restricted)."
+  - check: bigquery-dev live schema of atlantean-land-415108.raw_pos.pos_transactions (detect step, this run)
+    result: "branch_code STRING NULLABLE, no policy tag. Its description says it is the branch code as in the file."
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml:204 and governance/glossary/bigquery-dev.yaml
+    result: "The spec and the glossary describe branch_code as one of the retailer's three branch codes, not a person. Whether discovery's match is a false positive can only be confirmed by someone who may look at the data; the agent never sees values."
+  - check: bigquery-dev access rows for atlantean-land-415108.raw_pos (detect step, this run)
+    result: >-
+      11 principals reach the table, each with write or admin (both include read). Through the dataset's default
+      grants (every holder of the project's Editor or Owner role): serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      (write), serviceAccount:537298433453@cloudservices.gserviceaccount.com (write),
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com (write),
+      serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com (admin), user:moustaf40m@gmail.com (admin).
+      Through other grants: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin),
+      serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com (admin).
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql (step process_dates)
+    result: "The pipeline (runs as dsc-poc-composer@) reads branch_code from this table into stg_pos.pos_transactions. A tag without fine-grained read for it would fail the pipeline."
+risk:
+  level: medium
+  why: >-
+    Rated from discovery's classification (personal, moderate): if the column does hold names, anyone who can
+    read raw_pos reads them, including every holder of the project's Editor or Owner role through the default
+    grants. The metadata points to a branch code, which would make the real risk low; that is not confirmed.
+proposal: protect
+remediation:
+  summary: >-
+    First confirm the classification. If the column holds person names, tag it ("Person names") after giving
+    fine-grained read to the pipeline; if it doesn't, don't tag it, and say so on this PR.
+  manual_steps:
+    - "Confirm the classification: someone who may look at the data checks whether atlantean-land-415108.raw_pos.pos_transactions.branch_code holds anything but branch codes. If it doesn't, stop here and comment @claude on this PR that it is a false positive, with the reason."
+    - "If it does hold names: check for a personal-data taxonomy (gcloud data-catalog taxonomies list --location=us --project=atlantean-land-415108); if there is none, create it and a tag: gcloud data-catalog taxonomies create --location=us --project=atlantean-land-415108 --display-name=\"Personal data\" --activated-policy-types=FINE_GRAINED_ACCESS_CONTROL, then gcloud data-catalog taxonomies policy-tags create --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --display-name=\"Person names\""
+    - "Before attaching it, give fine-grained read to serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (the pipeline) and the people the data owner names: gcloud data-catalog taxonomies policy-tags add-iam-policy-binding <tag id> --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --member=<principal> --role=roles/datacatalog.categoryFineGrainedReader"
+    - "Attach the tag: bq show --schema --format=prettyjson atlantean-land-415108:raw_pos.pos_transactions > schema.json; add to branch_code \"policyTags\": {\"names\": [\"projects/atlantean-land-415108/locations/us/taxonomies/<taxonomy id>/policyTags/<tag id>\"]}; bq update atlantean-land-415108:raw_pos.pos_transactions schema.json"
+    - "Make the tag survive a rebuild with a Pipeline request for pos-branch-margin-daily (bigquery_tables/raw_pos/pos_transactions.sql or its deployment)."
+  next_step: "Confirm the classification before anything else."
+alternatives:
+  - "If it is a false positive, comment @claude on this PR saying so; the agent records it and puts the glossary entry back (finding 7a9625b6). Tuning discovery's inspection so it stops matching branch codes is a person's decision in the scan configuration."

@@ -1,0 +1,32 @@
+id: ebeff001
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  Discovery found PHONE_NUMBER in atlantean-land-415108.raw_pos.pos_transactions.customer_phone, a type the
+  bigquery-dev glossary entry doesn't list yet. This PR adds it to the entry; the protection is in fa228696.
+subject:
+  resource: atlantean-land-415108.raw_pos.pos_transactions.customer_phone
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+evidence:
+  - check: governance/glossary/bigquery-dev.yaml, before this PR
+    result: "Customer Phone, sensitivity personal, suggested_policy_tag Contact details, basis catalog (term Customer phone), confidence high, needs_review true, no catalog_classes."
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PHONE_NUMBER, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:17.550686Z\"."
+  - check: bigquery-dev live schema (detect step, this run)
+    result: "STRING NULLABLE, no policy tag."
+risk:
+  level: medium
+  why: >-
+    Discovery confirms what the glossary already says (personal); the gap is the missing policy tag (fa228696),
+    rated from discovery's classification (personal, moderate).
+proposal: protect
+remediation:
+  summary: >-
+    This PR adds catalog_classes [PHONE_NUMBER] to the entry and keeps it marked for review; the sensitivity
+    (personal) doesn't change.
+  manual_steps:
+    - "Review the entry atlantean-land-415108.raw_pos.pos_transactions.customer_phone in governance/glossary/bigquery-dev.yaml in this PR."
+    - "Protect the column with the steps of finding fa228696."
+  next_step: "Review the glossary change with finding fa228696."

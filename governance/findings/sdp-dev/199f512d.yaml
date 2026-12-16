@@ -1,0 +1,54 @@
+id: 199f512d
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  atlantean-land-415108.sales.daily_branch_margin.contact_phone, a gold column, holds phone numbers (discovery:
+  PHONE_NUMBER, personal) and has no policy tag, so all 11 principals that can read the sales dataset read its values.
+subject:
+  resource: atlantean-land-415108.sales.daily_branch_margin.contact_phone
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+  rule: customer-phone-not-in-gold-or-exports
+evidence:
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PHONE_NUMBER, sensitivity personal, risk moderate, profiled \"2026-12-10T16:36:55.762390Z\". The table is not public (visibility restricted)."
+  - check: bigquery-dev live schema of atlantean-land-415108.sales.daily_branch_margin (detect step, this run)
+    result: "contact_phone STRING NULLABLE, no policy tag. Its description says it is a test column with fake phone numbers, to be dropped after the test. Whether the values really are fake is not checked: the agent never sees values."
+  - check: bigquery_tables/sales/ and dags/sql/pos_branch_margin_daily/process_dates.sql
+    result: "No file in the repo defines or selects contact_phone: the column exists only in the live table (schema drift), and the pipeline neither reads nor needs it."
+  - check: bigquery-dev access rows for atlantean-land-415108.sales (detect step, this run)
+    result: >-
+      11 principals reach the table, each with write or admin (both include read). Through the dataset's default
+      grants (every holder of the project's Editor or Owner role): serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      (write), serviceAccount:537298433453@cloudservices.gserviceaccount.com (write),
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com (write),
+      serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com (admin), user:moustaf40m@gmail.com (admin).
+      Through other grants: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin),
+      serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com (admin).
+  - check: governance/rules/rules.yaml and the forbidden-data work this run
+    result: "The rule customer-phone-not-in-gold-or-exports forbids phone numbers in gold; the detect step raised this column as forbidden data too (fid 41e2c7ab), handled as its own governance issue."
+risk:
+  level: medium
+  why: >-
+    Phone numbers are personal data, and a business rule forbids them in gold. Anyone who can read the sales
+    dataset reads them, including every holder of the project's Editor or Owner role through the default grants.
+    The description says they are fake test values, which would lower the real risk, but that can't be
+    confirmed from metadata. The table is not public, and discovery rates the risk moderate.
+proposal: protect
+remediation:
+  summary: >-
+    The column is not in any definition or pipeline: dropping it from the live table is the real fix (it is
+    test data, by its description). Until then, or if it must stay, put a "Contact details" policy tag on it.
+  manual_steps:
+    - "Confirm with the table's owner that contact_phone is the test column its description says, and that nothing reads it (the repo's pipeline doesn't)."
+    - "If so, drop it (run by a person who may): ALTER TABLE `atlantean-land-415108.sales.daily_branch_margin` DROP COLUMN contact_phone; dropped columns stay recoverable through time travel (7 days by default). Decide with the data owner whether that's acceptable."
+    - "If it must stay: check for a personal-data taxonomy (gcloud data-catalog taxonomies list --location=us --project=atlantean-land-415108), create one and a \"Contact details\" tag if there is none (gcloud data-catalog taxonomies create --location=us --project=atlantean-land-415108 --display-name=\"Personal data\" --activated-policy-types=FINE_GRAINED_ACCESS_CONTROL, then gcloud data-catalog taxonomies policy-tags create --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --display-name=\"Contact details\"), then attach it: bq show --schema --format=prettyjson atlantean-land-415108:sales.daily_branch_margin > schema.json; add to contact_phone \"policyTags\": {\"names\": [\"projects/atlantean-land-415108/locations/us/taxonomies/<taxonomy id>/policyTags/<tag id>\"]}; bq update atlantean-land-415108:sales.daily_branch_margin schema.json. No pipeline needs fine-grained read on it."
+    - "Check: bq show --schema --format=prettyjson atlantean-land-415108:sales.daily_branch_margin shows no contact_phone, or shows it with policyTags."
+  next_step: "Drop the test column, or tag it; the next run re-checks the live schema."
+alternatives:
+  - "If the column is genuinely needed in gold, the business rule customer-phone-not-in-gold-or-exports must change first (a normal PR to business_logic.md); then tag it as above."
