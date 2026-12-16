@@ -634,3 +634,35 @@ columns:
     sensitivity: internal
     basis: name-only
     confidence: high
+  atlantean-land-415108.raw_pos.promotions.discount_pct:
+    business_name: Discount Percentage
+    description: "Share of the product's price taken off during the promotion, from 0 to 100, as written in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: medium
+    needs_review: true
+    question: "Stored as STRING in raw, as in the file. Confirm whether the value is a plain number or may carry a percent sign, and that internal is the right sensitivity for promotion terms."
+  atlantean-land-415108.raw_pos.promotions.end_date:
+    business_name: Promotion End Date
+    description: "Last day the promotion applies, inclusive, as written in the file (YYYY-MM-DD)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.product_sku:
+    business_name: Product SKU
+    description: "Stock keeping unit code of the product the promotion applies to, as in the file."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.promo_id:
+    business_name: Promotion ID
+    description: "Identifier of a promotion, as in the file promotions_<YYYYMMDD>.csv."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
+  atlantean-land-415108.raw_pos.promotions.start_date:
+    business_name: Promotion Start Date
+    description: "First day the promotion applies, inclusive, as written in the file (YYYY-MM-DD)."
+    sensitivity: internal
+    basis: name-only
+    confidence: high
