@@ -1,0 +1,68 @@
+id: 1650650e
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-16T09:36:12Z"
+summary: >-
+  The bucket gs://atlantean-land-415108-dev-data has two default grants, Storage Legacy Bucket Owner and Storage
+  Legacy Object Owner, to the special member projectOwner:atlantean-land-415108, which means "everyone who holds the
+  Owner role on the project". Google adds these by default, so every project owner owns every file in the bucket.
+  Today it reaches 2 principals (the service account terrafor-dev and the user moustaf40m@gmail.com) on 1 bucket,
+  both with admin, and both are proposed for keeping as the project's owners.
+subject:
+  account: atlantean-land-415108
+  cause: "default: bucket grants to projectOwner:atlantean-land-415108, which means every holder of roles/owner"
+  rows:
+    - principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: e0f1404d
+      risk: medium
+      proposal: keep
+      keep_reason: owner
+      state: decided
+      pr: 93
+    - principal: user:moustaf40m@gmail.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: 0b5a483a
+      risk: medium
+      proposal: keep
+      keep_reason: owner
+      state: decided
+      pr: 93
+evidence:
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy, from the detect step)
+    result: >-
+      The bucket grants roles/storage.legacyBucketOwner and roles/storage.legacyObjectOwner to
+      projectOwner:atlantean-land-415108. No allUsers or allAuthenticatedUsers. Uniform bucket-level access is on.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy)
+    result: >-
+      roles/owner is held by exactly these two principals. The role has no storage.objects.* permission of its own,
+      so these bucket grants are what give owners the files by default; owners can still change the bucket's IAM.
+  - check: pa logs gcs-dev, storage.setIamPermissions on buckets/atlantean-land-415108-dev-data, last 30 days (run "2026-12-16")
+    result: No bucket IAM change in the last 30 days; the bucket's grants predate that window.
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether it holds personal or confidential data is not checked.
+  - check: pa host pr view 93
+    result: >-
+      PR #93 proposed these rows (findings e0f1404d and 0b5a483a) and was merged "2026-12-14T17:23:47Z" with no
+      comments; no approval was recorded, so they are not in the baseline.
+risk:
+  level: medium
+  why: >-
+    A default grant people rarely know reaches data: anyone made a project owner, now or later, owns every file in
+    the bucket. Today both holders are the project's administrators (a deployer service account and a personal
+    gmail.com account), so keeping it is likely; removing it wouldn't stop an owner, who can grant itself access again.
+proposal: keep
+remediation:
+  summary: >-
+    Keep: both principals it reaches are the project's owners. A person approves keeping them with a comment; until
+    then they stay in this finding and out of the baseline. No revoke step is proposed.
+  manual_steps:
+    - "To keep them, comment on this PR: @claude this access is approved: <reason>"
+  next_step: A person approves keeping the access with a comment; the agent then adds it to the baseline.
+alternatives:
+  - 'Approve: comment "@claude this access is approved: <reason>" (naming one principal to approve only that one).'
+  - 'Optional hardening, so owners don''t read the files by default (they can still grant themselves access): gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectOwner:atlantean-land-415108 --role=roles/storage.legacyObjectOwner'

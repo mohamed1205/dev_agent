@@ -1,0 +1,78 @@
+id: 49672ecd
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-16T09:36:12Z"
+summary: >-
+  Two principals hold the Owner role (roles/owner) on the project atlantean-land-415108: the service account
+  terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com and the user moustaf40m@gmail.com. Owner has no file
+  permissions of its own, but the bucket's default grants to projectOwner make every project owner an owner of the
+  bucket and its files, so this binding reaches 2 principals on 1 bucket (gs://atlantean-land-415108-dev-data), both
+  with admin. Both are proposed for keeping: they administer the project and can give themselves any access, so
+  removing their bucket access alone changes nothing.
+subject:
+  account: atlantean-land-415108
+  cause: "account: project atlantean-land-415108 role roles/owner"
+  rows:
+    - principal: serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: e0f1404d
+      risk: medium
+      proposal: keep
+      keep_reason: owner
+      state: decided
+      pr: 93
+    - principal: user:moustaf40m@gmail.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: 0b5a483a
+      risk: medium
+      proposal: keep
+      keep_reason: owner
+      state: decided
+      pr: 93
+evidence:
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy, from the detect step)
+    result: >-
+      roles/owner on project atlantean-land-415108, with no condition, is held by exactly these two; they are the only
+      owners. The role has no storage.objects.* permission of its own; with it they can change any IAM policy in the
+      project.
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy, from the detect step)
+    result: >-
+      The bucket grants roles/storage.legacyBucketOwner and roles/storage.legacyObjectOwner to
+      projectOwner:atlantean-land-415108, which is what turns this binding into admin on the bucket's files.
+  - check: pa logs gcs-dev, cloudresourcemanager SetIamPolicy on the project, last 30 days (run "2026-12-16")
+    result: >-
+      moustaf40m@gmail.com made the project IAM policy calls in the window ("2026-12-05T13:08:18Z" to
+      "2026-12-11T15:44:17Z"), each with an empty policy delta. No event in the window adds roles/owner for either;
+      the grants are older than 30 days.
+  - check: Grep of the repo for terrafor-dev (in PR 93)
+    result: No pipeline spec, DAG or config in the repo names it. Its name suggests a Terraform deployer for the dev project; not confirmed.
+  - check: .platform-agents/config.yaml governance.internal_domains
+    result: gmail.com is listed as an internal domain, so the user isn't flagged external.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether it holds personal or confidential data is not checked.
+  - check: pa host pr view 93
+    result: >-
+      PR #93 proposed these rows (findings e0f1404d and 0b5a483a) and was merged "2026-12-14T17:23:47Z" with no
+      comments; no approval was recorded, so they are not in the baseline.
+risk:
+  level: medium
+  why: >-
+    Admin on all the bucket's files, and control of the whole project's IAM. For terrafor-dev, whoever can act as it
+    (a key or impersonation) gets the same; whether it has user-managed keys is not checked. The user is a personal
+    consumer account (gmail.com) without an organisation's account controls; the client lists gmail.com as internal.
+    Both are the project's administrators, so keeping the access is likely, but that is for a person to approve.
+proposal: keep
+remediation:
+  summary: >-
+    Keep both: they are the project's owners, and removing their bucket access alone changes nothing, since an
+    owner can grant itself any access. A person approves keeping them with a comment; until then they stay in this
+    finding and out of the baseline. No revoke step is proposed.
+  manual_steps:
+    - "To keep them, comment on this PR: @claude this access is approved: <reason>"
+    - "Not required, but worth checking: whether terrafor-dev has user-managed keys: gcloud iam service-accounts keys list --iam-account=terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --managed-by=user"
+  next_step: A person approves keeping the access with a comment; the agent then adds it to the baseline.
+alternatives:
+  - 'Approve: comment "@claude this access is approved: <reason>" (naming one principal to approve only that one).'
+  - 'Narrow instead of keeping: give terrafor-dev the specific admin roles Terraform needs, then gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com --role=roles/owner. Never remove the last human owner without another one in place.'

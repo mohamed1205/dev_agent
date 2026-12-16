@@ -1,0 +1,87 @@
+id: 90104f3b
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-16T09:36:12Z"
+summary: >-
+  The bucket gs://atlantean-land-415108-dev-data has two default grants, Storage Legacy Bucket Owner and Storage
+  Legacy Object Owner, to the special member projectEditor:atlantean-land-415108, which means "everyone who holds the
+  Editor role on the project". Google adds these to buckets by default, and people rarely know that a project editor
+  therefore owns every file in the bucket. Today it reaches 3 principals (the Compute Engine and App Engine default
+  service accounts, and Google's APIs service agent, which is kept) on 1 bucket, all with admin.
+subject:
+  account: atlantean-land-415108
+  cause: "default: bucket grants to projectEditor:atlantean-land-415108, which means every holder of roles/editor"
+  rows:
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: e9787e20
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 93
+    - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: 27d10528
+      risk: low
+      proposal: keep
+      keep_reason: platform_agent
+      state: decided
+      pr: 93
+    - principal: serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: b75f3a68
+      risk: medium
+      proposal: revoke
+      state: decided
+      pr: 93
+evidence:
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy, from the detect step)
+    result: >-
+      The bucket's IAM policy holds only the default convenience grants: roles/storage.legacyBucketOwner and
+      roles/storage.legacyObjectOwner to projectEditor:atlantean-land-415108 and projectOwner:atlantean-land-415108,
+      and roles/storage.legacyBucketReader and roles/storage.legacyObjectReader to projectViewer:atlantean-land-415108.
+      No allUsers or allAuthenticatedUsers. Uniform bucket-level access is on, so no object ACLs apply.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy)
+    result: >-
+      roles/editor is held by exactly these three service accounts. The role itself has no storage.objects.*
+      permission, so these bucket grants are what give editors the bucket's files. It does include
+      storage.hmacKeys.create.
+  - check: pa logs gcs-dev, storage.setIamPermissions on buckets/atlantean-land-415108-dev-data, last 30 days (run "2026-12-16")
+    result: No bucket IAM change in the last 30 days; the bucket's grants predate that window.
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: >-
+      Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/. The pipeline writes finance/ and
+      exports/ as dsc-poc-composer, which reaches the bucket through roles/storage.admin, not through these grants.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether it holds personal or confidential data is not checked.
+  - check: gcloud storage buckets describe gs://atlantean-land-415108-dev-data (in PR 93)
+    result: refused; public_access_prevention is not checked.
+  - check: pa host pr view 93
+    result: >-
+      PR #93 proposed revoking these rows one by one and was merged "2026-12-14T17:23:47Z" with no comments; no
+      decision or approval was recorded for them.
+risk:
+  level: high
+  why: >-
+    A default grant that makes anyone who is ever given Editor on the project an owner of every file in the bucket,
+    now or later. Today that's the Compute Engine default service account (high: every workload without its own
+    account runs as it), the App Engine default service account (medium) and Google's APIs service agent (low,
+    Google-managed, kept). Whether the bucket holds personal data is not checked.
+proposal: revoke
+remediation:
+  summary: >-
+    Remove the two projectEditor grants from the bucket, which removes every row this grant causes at once. The
+    projectOwner and projectViewer grants are separate and stay as they are (finding 1650650e for owners).
+  manual_steps:
+    - "Check first that nothing needs project editors to own this bucket's files. The pipeline's account (dsc-poc-composer) doesn't: it has roles/storage.admin. The kept Google APIs service agent (537298433453@cloudservices.gserviceaccount.com) loses its bucket access too; no Google service is known to need it here (not checked). If one does, grant it the narrowest bucket role first, e.g. gcloud storage buckets add-iam-policy-binding gs://atlantean-land-415108-dev-data --member=serviceAccount:537298433453@cloudservices.gserviceaccount.com --role=roles/storage.objectViewer"
+    - "gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectEditor:atlantean-land-415108 --role=roles/storage.legacyBucketOwner"
+    - "gcloud storage buckets remove-iam-policy-binding gs://atlantean-land-415108-dev-data --member=projectEditor:atlantean-land-415108 --role=roles/storage.legacyObjectOwner"
+    - "The Compute Engine default account keeps admin through roles/storage.admin until finding 8d26b8a0's step is run."
+    - "Editors can still create HMAC keys (storage.hmacKeys.create, part of roles/editor) for other service accounts in the project, such as dsc-poc-composer, and use them to reach Cloud Storage. Removing roles/editor from the two default accounts (finding 2e87b2a0) closes that too."
+  next_step: A person runs the steps; the next daily run checks that the access is gone.
+alternatives:
+  - 'To keep this access, comment on the PR: "@claude this access is approved: <reason>" (naming the principals to approve only some of them). The agent then adds each approved row to governance/access/gcs-dev.yaml with a link to your comment.'
+  - 'The Google APIs service agent is proposed for keeping, but it is approved only by such a comment, never by merging.'
