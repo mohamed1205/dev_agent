@@ -1,0 +1,63 @@
+id: 18454fb1
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  Discovery classifies atlantean-land-415108.raw_pos.pos_transactions.branch_code as person names (PERSON_NAME,
+  personal), and it has no policy tag. A person confirmed on PR #106 that the column holds branch codes, not person
+  names: the classification is a false positive, so the column gets no policy tag.
+subject:
+  resource: atlantean-land-415108.raw_pos.pos_transactions.branch_code
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+  pipeline: pos-branch-margin-daily
+evidence:
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:17.550686Z\". The table is not public (visibility restricted)."
+  - check: bigquery-dev live schema of atlantean-land-415108.raw_pos.pos_transactions (detect step, this run)
+    result: "branch_code STRING NULLABLE, no policy tag. Its description says it is the branch code as in the file."
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml:204 and governance/glossary/bigquery-dev.yaml
+    result: "The spec and the glossary describe branch_code as one of the retailer's three branch codes, not a person."
+  - check: "Person's confirmation on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)"
+    result: "mohamed1205 (repository owner) confirmed that branch_code holds branch codes (the same codes the DAG waits on), not person names, and asked for the PERSON_NAME classification to be recorded as a false positive."
+  - check: bigquery-dev access rows for atlantean-land-415108.raw_pos (detect step, this run)
+    result: >-
+      11 principals reach the table, each with write or admin (both include read). Through the dataset's default
+      grants (every holder of the project's Editor or Owner role): serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      (write), serviceAccount:537298433453@cloudservices.gserviceaccount.com (write),
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com (write),
+      serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com (admin), user:moustaf40m@gmail.com (admin).
+      Through other grants: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin),
+      serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com (admin).
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql (step process_dates)
+    result: "The pipeline (runs as dsc-poc-composer@) reads branch_code from this table into stg_pos.pos_transactions. A tag without fine-grained read for it would fail the pipeline."
+risk:
+  level: low
+  why: >-
+    A person confirmed the column holds branch codes, not person names, so discovery's PERSON_NAME classification is
+    a false positive and the column holds no personal data. Who reads raw_pos is reviewed in the access findings
+    (governance/findings/bigquery-dev/, #94).
+proposal: protect
+decision: ignore
+remediation:
+  summary: >-
+    Nothing to apply: the classification is a false positive, so the column is not tagged. Its glossary entry is
+    back to internal (finding 7a9625b6).
+  manual_steps:
+    - "Optional, a person's decision: tune discovery's inspection in the scan configuration (Sensitive Data Protection → Discovery → Scan configurations → the project's configuration) so it stops matching branch codes as PERSON_NAME. Until discovery stops classifying the column, the daily detect step keeps listing it, and after this PR is merged, later runs remind about it."
+  next_step: "None required."
+alternatives:
+  - "If the column ever starts holding person names, comment @claude on a governance PR about it, and protect it with a policy tag (\"Person names\") after giving fine-grained read to the pipeline."
+history:
+  - at: "2026-12-16T11:00:21Z"
+    note: >-
+      mohamed1205 confirmed on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)
+      that the column holds branch codes, not person names. The entry below said only someone who may look at the
+      data could confirm it; that person has now. Decision: ignore (false positive); risk lowered from medium to low.
+    replaced:
+      - check: pipelines/pos-branch-margin-daily/pipeline.yaml:204 and governance/glossary/bigquery-dev.yaml
+        result: "The spec and the glossary describe branch_code as one of the retailer's three branch codes, not a person. Whether discovery's match is a false positive can only be confirmed by someone who may look at the data; the agent never sees values."

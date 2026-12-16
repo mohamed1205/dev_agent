@@ -1,0 +1,54 @@
+id: fa228696
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  atlantean-land-415108.raw_pos.pos_transactions.customer_phone holds phone numbers (discovery: PHONE_NUMBER,
+  personal) and has no policy tag, so all 11 principals that can read the raw_pos dataset read its values.
+subject:
+  resource: atlantean-land-415108.raw_pos.pos_transactions.customer_phone
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+evidence:
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PHONE_NUMBER, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:17.550686Z\". The table is not public (visibility restricted)."
+  - check: bigquery-dev live schema of atlantean-land-415108.raw_pos.pos_transactions (detect step, this run)
+    result: "customer_phone STRING NULLABLE, no policy tag. Its description calls it the customer phone number and personal data."
+  - check: bigquery-dev access rows for atlantean-land-415108.raw_pos (detect step, this run)
+    result: >-
+      11 principals reach the table, each with write or admin (both include read). Through the dataset's default
+      grants (every holder of the project's Editor or Owner role): serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      (write), serviceAccount:537298433453@cloudservices.gserviceaccount.com (write),
+      serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com (write),
+      serviceAccount:terrafor-dev@atlantean-land-415108.iam.gserviceaccount.com (admin), user:moustaf40m@gmail.com (admin).
+      Through other grants: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (admin),
+      serviceAccount:maint-deploy@atlantean-land-415108.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@container-engine-robot.iam.gserviceaccount.com (write),
+      serviceAccount:service-537298433453@dataflow-service-producer-prod.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com (admin),
+      serviceAccount:service-537298433453@gcp-sa-dataplex.iam.gserviceaccount.com (admin).
+  - check: dags/sql/pos_branch_margin_daily/process_dates.sql:131 and pipelines/pos-branch-margin-daily/pipeline.yaml:12
+    result: "The pos-branch-margin-daily pipeline (Composer, runs as dsc-poc-composer@) selects customer_phone from this table into staging, so it must keep reading it."
+  - check: Data Catalog taxonomies in atlantean-land-415108
+    result: Not checked; the detect step doesn't read taxonomies, so whether a personal-data taxonomy exists is unknown.
+risk:
+  level: medium
+  why: >-
+    Customer phone numbers are personal data. Without a policy tag, anyone who can read raw_pos reads them,
+    including every holder of the project's Editor or Owner role through the default grants, not only the
+    pipeline. The table is not public, and discovery rates the risk moderate.
+proposal: protect
+remediation:
+  summary: >-
+    Put a "Contact details" policy tag on the column, after giving fine-grained read to the pipeline's service
+    account and the people whose work needs the phone number; optionally a SHA256 masking policy for the rest.
+  manual_steps:
+    - "Check for a personal-data taxonomy in the datasets' location: gcloud data-catalog taxonomies list --location=us --project=atlantean-land-415108"
+    - "If there is none, create it and the tag: gcloud data-catalog taxonomies create --location=us --project=atlantean-land-415108 --display-name=\"Personal data\" --activated-policy-types=FINE_GRAINED_ACCESS_CONTROL, then gcloud data-catalog taxonomies policy-tags create --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --display-name=\"Contact details\""
+    - "Before attaching the tag, give fine-grained read to whoever must keep reading the values, or their jobs break: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (the pipeline, process_dates.sql:131) and the people the data owner names. For each: gcloud data-catalog taxonomies policy-tags add-iam-policy-binding <tag id> --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --member=<principal> --role=roles/datacatalog.categoryFineGrainedReader. Decide too whether Sensitive Data Protection's service agent (serviceAccount:service-537298433453@dlp-api.iam.gserviceaccount.com) needs it to keep profiling the column; not checked here."
+    - "Attach the tag: bq show --schema --format=prettyjson atlantean-land-415108:raw_pos.pos_transactions > schema.json; in schema.json add to customer_phone \"policyTags\": {\"names\": [\"projects/atlantean-land-415108/locations/us/taxonomies/<taxonomy id>/policyTags/<tag id>\"]}; then bq update atlantean-land-415108:raw_pos.pos_transactions schema.json"
+    - "Optional, for those who need the table but not the phone numbers: BigQuery → Policy tags → the tag → Manage data policies, a data policy with the SHA256 masking rule (keeps joins working), then roles/bigquerydatapolicy.maskedReader for those principals."
+    - "Make the tag survive a rebuild: open a Pipeline request for pos-branch-margin-daily so bigquery_tables/raw_pos/pos_transactions.sql (or its deployment) carries the tag. The pipeline appends and doesn't recreate the table; a re-deployed definition could. Whether the DDL can carry the tag or the deployment must apply it afterwards is for the builder to confirm."
+  next_step: "Run the steps above; the next run re-checks the live schema and drops this finding once the tag is there."
+alternatives:
+  - "If raw_pos must stay readable to everyone who can read it now, comment @claude on this PR with the reason; the risk stays in this finding until then."

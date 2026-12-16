@@ -109,14 +109,15 @@ columns:
     business_name: Branch Code
     description: "Code of the branch: RUH (Riyadh), JED (Jeddah) or DMM (Dammam)."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.sales.daily_branch_margin.contact_phone:
     business_name: Contact Phone Number
     description: "A phone number. The column's own description says it holds fake test numbers and is to be dropped after the test."
     sensitivity: personal
     suggested_policy_tag: Contact details
-    basis: name-only
+    basis: catalog
+    catalog_classes: [PHONE_NUMBER]
     confidence: medium
     needs_review: true
     question: "A phone number in a gold table: the Customer phone term says personal data is never in gold. The description says it is test data to drop; a person should confirm and drop it. See the business-rule findings."
@@ -274,7 +275,7 @@ columns:
     business_name: Branch Code
     description: "Code of the branch: RUH, JED or DMM."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.sales.stock_cover_alerts.days_cover:
     business_name: Days of Stock Cover
@@ -322,7 +323,7 @@ columns:
     business_name: Branch Code
     description: "Code of the branch: RUH, JED or DMM."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.stg_pos.inventory.folder_date:
     business_name: Folder Date
@@ -406,7 +407,7 @@ columns:
     business_name: Branch Code
     description: "Code of the branch: RUH (Riyadh), JED (Jeddah) or DMM (Dammam)."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.stg_pos.pos_transactions.cashier_id:
     business_name: Cashier ID
@@ -430,6 +431,7 @@ columns:
     suggested_policy_tag: Contact details
     basis: catalog
     catalog_term: Customer phone
+    catalog_classes: [PHONE_NUMBER]
     confidence: high
     needs_review: true
     question: "The linked term says this must never be in staging, yet the column is in stg_pos.pos_transactions. See the business-rule findings."
@@ -468,7 +470,7 @@ columns:
     business_name: Transaction ID
     description: "Identifier of the point-of-sale transaction; unique in this table."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.stg_pos.pos_transactions.transaction_time:
     business_name: Transaction Time
@@ -492,7 +494,7 @@ columns:
     business_name: Branch Code
     description: "Branch code as written in the inventory file name."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.raw_pos.inventory.on_hand_qty:
     business_name: On Hand Quantity
@@ -522,7 +524,7 @@ columns:
     business_name: Branch Code
     description: "Branch code as in the file."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.raw_pos.pos_transactions.cashier_id:
     business_name: Cashier ID
@@ -546,6 +548,7 @@ columns:
     suggested_policy_tag: Contact details
     basis: catalog
     catalog_term: Customer phone
+    catalog_classes: [PHONE_NUMBER]
     confidence: high
     needs_review: true
     question: "Raw is where the source file's phone number lands; confirm the column has a policy tag and restricted readers."
@@ -578,7 +581,7 @@ columns:
     business_name: Transaction ID
     description: "Identifier of the point-of-sale transaction as in the file."
     sensitivity: internal
-    basis: name-only
+    basis: person
     confidence: high
   atlantean-land-415108.raw_pos.pos_transactions.transaction_time:
     business_name: Transaction Time

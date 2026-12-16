@@ -1,0 +1,42 @@
+id: 91cd8885
+kind: unprotected_data
+group: sdp-dev
+created_at: "2026-12-16T09:40:52Z"
+summary: >-
+  The bigquery-dev glossary rates atlantean-land-415108.stg_pos.pos_transactions.branch_code internal, but discovery
+  classifies it PERSON_NAME (personal). A person confirmed on PR #106 that the classification is a false positive
+  (the column holds branch codes), so the glossary entry stays internal, now on a person's word.
+subject:
+  resource: atlantean-land-415108.stg_pos.pos_transactions.branch_code
+  account: atlantean-land-415108
+  tools: [sdp, bigquery]
+evidence:
+  - check: governance/glossary/bigquery-dev.yaml, before this PR
+    result: "Branch Code, sensitivity internal, basis name-only, confidence high, no catalog_classes, not marked for review."
+  - check: sdp-dev column profile (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:15.607166Z\"."
+  - check: bigquery-dev live schema (detect step, this run)
+    result: "STRING REQUIRED, no policy tag; its description lists the three branches it can be."
+  - check: "Person's confirmation on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)"
+    result: "mohamed1205 (repository owner) confirmed that branch_code holds branch codes, not person names, and asked for the glossary entry to be set back to internal."
+risk:
+  level: low
+  why: >-
+    A person confirmed discovery's PERSON_NAME classification is a false positive: the column holds branch codes,
+    which aren't personal data, so internal is the right sensitivity.
+proposal: protect
+decision: ignore
+remediation:
+  summary: >-
+    This PR sets the entry back to sensitivity internal, now with basis person and confidence high (a person
+    confirmed it), no catalog_classes, policy tag or review question. Nothing else to apply; see finding 5119d813.
+  manual_steps:
+    - "None required. Optional: tune discovery's inspection so it stops matching branch codes as PERSON_NAME (finding 5119d813)."
+  next_step: "None required."
+history:
+  - at: "2026-12-16T11:00:21Z"
+    note: >-
+      mohamed1205 confirmed on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)
+      that discovery's classification is a false positive. The glossary entry this PR had raised to personal
+      (catalog_classes [PERSON_NAME], basis catalog, confidence low, needs_review) is set back to internal. Decision:
+      ignore; risk lowered from medium to low.
