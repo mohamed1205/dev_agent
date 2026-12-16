@@ -14,109 +14,36 @@ flowchart LR
   n5["atlantean-land-415108.raw_pos.pos_transactions<br/>raw"]
   n6["atlantean-land-415108.raw_pos.products<br/>raw"]
   n7["atlantean-land-415108.raw_pos.promotions<br/>raw"]
-  n8["atlantean-land-415108.stg_pos.inventory<br/>staging"]
-  n9["atlantean-land-415108.stg_pos.load_watermark<br/>staging"]
-  n10["atlantean-land-415108.stg_pos.pos_transactions<br/>staging"]
-  n11["atlantean-land-415108.sales.daily_branch_margin<br/>gold"]
-  n12["atlantean-land-415108.sales.dim_product<br/>gold"]
-  n13["atlantean-land-415108.sales.stock_cover_alerts<br/>gold"]
+  n8["atlantean-land-415108.sales.dim_product<br/>gold"]
   n4 -->|"pos-branch-margin-daily: process_dates"| n5
   n4 -->|"pos-branch-margin-daily: process_dates"| n6
   n4 -->|"pos-branch-margin-daily: process_dates"| n7
-  n4 -->|"pos-branch-margin-daily: process_dates"| n8
-  n4 -->|"pos-branch-margin-daily: process_dates"| n9
-  n4 -->|"pos-branch-margin-daily: process_dates"| n10
   n5 -->|"pos-branch-margin-daily: process_dates"| n4
   n5 -->|"pos-branch-margin-daily: process_dates"| n6
   n5 -->|"pos-branch-margin-daily: process_dates"| n7
-  n5 -->|"pos-branch-margin-daily: process_dates"| n8
-  n5 -->|"pos-branch-margin-daily: process_dates"| n9
-  n5 -->|"pos-branch-margin-daily: process_dates"| n10
   n6 -->|"pos-branch-margin-daily: process_dates"| n4
   n6 -->|"pos-branch-margin-daily: process_dates"| n5
   n6 -->|"pos-branch-margin-daily: process_dates"| n7
-  n6 -->|"pos-branch-margin-daily: process_dates"| n12
   n6 -->|"pos-branch-margin-daily: process_dates"| n8
-  n6 -->|"pos-branch-margin-daily: process_dates"| n9
-  n6 -->|"pos-branch-margin-daily: process_dates"| n10
   n7 -->|"pos-branch-margin-daily: process_dates"| n4
   n7 -->|"pos-branch-margin-daily: process_dates"| n5
   n7 -->|"pos-branch-margin-daily: process_dates"| n6
-  n7 -->|"pos-branch-margin-daily: process_dates"| n11
-  n7 -->|"pos-branch-margin-daily: process_dates"| n8
-  n7 -->|"pos-branch-margin-daily: process_dates"| n9
-  n7 -->|"pos-branch-margin-daily: process_dates"| n10
-  n11 -->|"pos-branch-margin-daily: process_dates"| n4
-  n11 -->|"pos-branch-margin-daily: process_dates"| n5
-  n11 -->|"pos-branch-margin-daily: process_dates"| n6
-  n11 -->|"pos-branch-margin-daily: process_dates"| n7
-  n11 -->|"pos-branch-margin-daily: process_dates"| n8
-  n11 -->|"pos-branch-margin-daily: process_dates"| n9
-  n11 -->|"pos-branch-margin-daily: process_dates"| n10
-  n12 -->|"pos-branch-margin-daily: process_dates"| n4
-  n12 -->|"pos-branch-margin-daily: process_dates"| n5
-  n12 -->|"pos-branch-margin-daily: process_dates"| n6
-  n12 -->|"pos-branch-margin-daily: process_dates"| n7
-  n12 -->|"pos-branch-margin-daily: process_dates"| n11
-  n12 -->|"pos-branch-margin-daily: process_dates"| n8
-  n12 -->|"pos-branch-margin-daily: process_dates"| n9
-  n12 -->|"pos-branch-margin-daily: process_dates"| n10
-  n13 -->|"pos-branch-margin-daily: process_dates"| n4
-  n13 -->|"pos-branch-margin-daily: process_dates"| n5
-  n13 -->|"pos-branch-margin-daily: process_dates"| n6
-  n13 -->|"pos-branch-margin-daily: process_dates"| n7
-  n13 -->|"pos-branch-margin-daily: process_dates"| n8
-  n13 -->|"pos-branch-margin-daily: process_dates"| n9
-  n13 -->|"pos-branch-margin-daily: process_dates"| n10
-  n8 -->|"pos-branch-margin-daily: process_dates"| n4
-  n8 -->|"pos-branch-margin-daily: process_dates"| n5
-  n8 -->|"pos-branch-margin-daily: process_dates"| n6
-  n8 -->|"pos-branch-margin-daily: process_dates"| n7
-  n8 -->|"pos-branch-margin-daily: process_dates"| n13
-  n8 -->|"pos-branch-margin-daily: process_dates"| n9
-  n8 -->|"pos-branch-margin-daily: process_dates"| n10
-  n9 -->|"pos-branch-margin-daily: process_dates"| n4
-  n9 -->|"pos-branch-margin-daily: process_dates"| n5
-  n9 -->|"pos-branch-margin-daily: process_dates"| n6
-  n9 -->|"pos-branch-margin-daily: process_dates"| n7
-  n9 -->|"pos-branch-margin-daily: process_dates"| n8
-  n9 -->|"pos-branch-margin-daily: process_dates"| n10
-  n10 -->|"pos-branch-margin-daily: process_dates"| n4
-  n10 -->|"pos-branch-margin-daily: process_dates"| n5
-  n10 -->|"pos-branch-margin-daily: process_dates"| n6
-  n10 -->|"pos-branch-margin-daily: process_dates"| n7
-  n10 -->|"pos-branch-margin-daily: process_dates"| n11
-  n10 -->|"pos-branch-margin-daily: process_dates"| n13
-  n10 -->|"pos-branch-margin-daily: process_dates"| n8
-  n10 -->|"pos-branch-margin-daily: process_dates"| n9
   n0 -->|"pos-branch-margin-daily: process_dates"| n4
   n0 -->|"pos-branch-margin-daily: process_dates"| n5
   n0 -->|"pos-branch-margin-daily: process_dates"| n6
   n0 -->|"pos-branch-margin-daily: process_dates"| n7
-  n0 -->|"pos-branch-margin-daily: process_dates"| n8
-  n0 -->|"pos-branch-margin-daily: process_dates"| n9
-  n0 -->|"pos-branch-margin-daily: process_dates"| n10
   n1 -->|"pos-branch-margin-daily: process_dates"| n4
   n1 -->|"pos-branch-margin-daily: process_dates"| n5
   n1 -->|"pos-branch-margin-daily: process_dates"| n6
   n1 -->|"pos-branch-margin-daily: process_dates"| n7
-  n1 -->|"pos-branch-margin-daily: process_dates"| n8
-  n1 -->|"pos-branch-margin-daily: process_dates"| n9
-  n1 -->|"pos-branch-margin-daily: process_dates"| n10
   n2 -->|"pos-branch-margin-daily: process_dates"| n4
   n2 -->|"pos-branch-margin-daily: process_dates"| n5
   n2 -->|"pos-branch-margin-daily: process_dates"| n6
   n2 -->|"pos-branch-margin-daily: process_dates"| n7
-  n2 -->|"pos-branch-margin-daily: process_dates"| n8
-  n2 -->|"pos-branch-margin-daily: process_dates"| n9
-  n2 -->|"pos-branch-margin-daily: process_dates"| n10
   n3 -->|"pos-branch-margin-daily: process_dates"| n4
   n3 -->|"pos-branch-margin-daily: process_dates"| n5
   n3 -->|"pos-branch-margin-daily: process_dates"| n6
   n3 -->|"pos-branch-margin-daily: process_dates"| n7
-  n3 -->|"pos-branch-margin-daily: process_dates"| n8
-  n3 -->|"pos-branch-margin-daily: process_dates"| n9
-  n3 -->|"pos-branch-margin-daily: process_dates"| n10
 ```
 
 ## Columns
