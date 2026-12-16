@@ -3,8 +3,9 @@ kind: unprotected_data
 group: sdp-dev
 created_at: "2026-12-16T09:40:52Z"
 summary: >-
-  The bigquery-dev glossary rates atlantean-land-415108.stg_pos.inventory.branch_code internal, but discovery now
-  classifies it PERSON_NAME (personal). This PR updates the glossary entry for review; the protection is in ccf8af37.
+  The bigquery-dev glossary rates atlantean-land-415108.stg_pos.inventory.branch_code internal, but discovery
+  classifies it PERSON_NAME (personal). A person confirmed on PR #106 that the classification is a false positive
+  (the column holds branch codes), so the glossary entry stays internal, now on a person's word.
 subject:
   resource: atlantean-land-415108.stg_pos.inventory.branch_code
   account: atlantean-land-415108
@@ -16,18 +17,26 @@ evidence:
     result: "PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:17.535413Z\"."
   - check: bigquery-dev live schema (detect step, this run)
     result: "STRING REQUIRED, no policy tag; its description lists the three branches it can be."
+  - check: "Person's confirmation on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)"
+    result: "mohamed1205 (repository owner) confirmed that branch_code holds branch codes, not person names, and asked for the glossary entry to be set back to internal."
 risk:
-  level: medium
+  level: low
   why: >-
-    The glossary is what people go by: while it says internal, nobody protects the column. Rated from discovery's
-    classification (personal, moderate); the column's metadata points to a branch code, so it may be a false positive.
+    A person confirmed discovery's PERSON_NAME classification is a false positive: the column holds branch codes,
+    which aren't personal data, so internal is the right sensitivity.
 proposal: protect
+decision: ignore
 remediation:
   summary: >-
-    This PR sets the entry to sensitivity personal, catalog_classes [PERSON_NAME], basis catalog, confidence low,
-    needs_review true, with a question for the reviewer. A reviewer confirms or corrects it.
+    This PR sets the entry back to sensitivity internal, now with basis person and confidence high (a person
+    confirmed it), no catalog_classes, policy tag or review question. Nothing else to apply; see finding ccf8af37.
   manual_steps:
-    - "Review the entry atlantean-land-415108.stg_pos.inventory.branch_code in governance/glossary/bigquery-dev.yaml in this PR."
-    - "If the column does hold person names, keep the entry and protect the column with the steps of finding ccf8af37."
-    - "If it doesn't, comment @claude on this PR that discovery's classification is a false positive, with the reason; the agent sets the entry back to internal and records the reason."
-  next_step: "Review the glossary change with finding ccf8af37."
+    - "None required. Optional: tune discovery's inspection so it stops matching branch codes as PERSON_NAME (finding ccf8af37)."
+  next_step: "None required."
+history:
+  - at: "2026-12-16T11:00:21Z"
+    note: >-
+      mohamed1205 confirmed on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)
+      that discovery's classification is a false positive. The glossary entry this PR had raised to personal
+      (catalog_classes [PERSON_NAME], basis catalog, confidence low, needs_review) is set back to internal. Decision:
+      ignore; risk lowered from medium to low.

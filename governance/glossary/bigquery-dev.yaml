@@ -108,13 +108,9 @@ columns:
   atlantean-land-415108.sales.daily_branch_margin.branch_code:
     business_name: Branch Code
     description: "Code of the branch: RUH (Riyadh), JED (Jeddah) or DMM (Dammam)."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a branch code. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings 51d9c418 and 62c76095."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.sales.daily_branch_margin.contact_phone:
     business_name: Contact Phone Number
     description: "A phone number. The column's own description says it holds fake test numbers and is to be dropped after the test."
@@ -278,13 +274,9 @@ columns:
   atlantean-land-415108.sales.stock_cover_alerts.branch_code:
     business_name: Branch Code
     description: "Code of the branch: RUH, JED or DMM."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a branch code. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings 9a543940 and 6a86cb98."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.sales.stock_cover_alerts.days_cover:
     business_name: Days of Stock Cover
     description: "How many days the stock on hand lasts at the recent sales rate; empty when there were no net sales."
@@ -330,13 +322,9 @@ columns:
   atlantean-land-415108.stg_pos.inventory.branch_code:
     business_name: Branch Code
     description: "Code of the branch: RUH, JED or DMM."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a branch code. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings ccf8af37 and 5bf6e579."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.stg_pos.inventory.folder_date:
     business_name: Folder Date
     description: "Date of the source folder the row arrived in."
@@ -418,13 +406,9 @@ columns:
   atlantean-land-415108.stg_pos.pos_transactions.branch_code:
     business_name: Branch Code
     description: "Code of the branch: RUH (Riyadh), JED (Jeddah) or DMM (Dammam)."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a branch code. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings 5119d813 and 91cd8885."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.stg_pos.pos_transactions.cashier_id:
     business_name: Cashier ID
     description: "Identifier of the cashier who handled the transaction."
@@ -485,13 +469,9 @@ columns:
   atlantean-land-415108.stg_pos.pos_transactions.transaction_id:
     business_name: Transaction ID
     description: "Identifier of the point-of-sale transaction; unique in this table."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a transaction id. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings 510e98f0 and b6dec3d9."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.stg_pos.pos_transactions.transaction_time:
     business_name: Transaction Time
     description: "Time of the sale or refund in branch local time (Asia/Riyadh), not converted."
@@ -513,13 +493,9 @@ columns:
   atlantean-land-415108.raw_pos.inventory.branch_code:
     business_name: Branch Code
     description: "Branch code as written in the inventory file name."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a branch code. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings b9681f91 and 6370182f."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.raw_pos.inventory.on_hand_qty:
     business_name: On Hand Quantity
     description: "Units on hand at the end of the day, as in the file."
@@ -547,13 +523,9 @@ columns:
   atlantean-land-415108.raw_pos.pos_transactions.branch_code:
     business_name: Branch Code
     description: "Branch code as in the file."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a branch code. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings 18454fb1 and 7a9625b6."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.raw_pos.pos_transactions.cashier_id:
     business_name: Cashier ID
     description: "Identifier of the cashier, as in the file."
@@ -608,13 +580,9 @@ columns:
   atlantean-land-415108.raw_pos.pos_transactions.transaction_id:
     business_name: Transaction ID
     description: "Identifier of the point-of-sale transaction as in the file."
-    sensitivity: personal
-    suggested_policy_tag: Person names
-    basis: catalog
-    catalog_classes: [PERSON_NAME]
-    confidence: low
-    needs_review: true
-    question: "Discovery (sdp-dev) classifies this column PERSON_NAME (personal), but its name and description say it is a transaction id. Confirm whether it holds person names; if not, the classification is a false positive and the entry goes back to internal. See findings 3afb5563 and bbb9c382."
+    sensitivity: internal
+    basis: person
+    confidence: high
   atlantean-land-415108.raw_pos.pos_transactions.transaction_time:
     business_name: Transaction Time
     description: "Time of the transaction as written in the file (HH:MM:SS), branch local time (Asia/Riyadh)."

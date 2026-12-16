@@ -4,8 +4,8 @@ group: sdp-dev
 created_at: "2026-12-16T09:40:52Z"
 summary: >-
   Discovery classifies atlantean-land-415108.raw_pos.pos_transactions.transaction_id as person names (PERSON_NAME,
-  personal), and it has no policy tag. Its name and description say it is a transaction id, so this may be a false
-  positive a person should confirm before tagging.
+  personal), and it has no policy tag. A person confirmed on PR #106 that the column holds transaction ids, not
+  person names: the classification is a false positive, so the column gets no policy tag.
 subject:
   resource: atlantean-land-415108.raw_pos.pos_transactions.transaction_id
   account: atlantean-land-415108
@@ -17,7 +17,9 @@ evidence:
   - check: bigquery-dev live schema of atlantean-land-415108.raw_pos.pos_transactions (detect step, this run)
     result: "transaction_id STRING NULLABLE, no policy tag. Its description says it is the transaction id as in the POS file."
   - check: governance/glossary/bigquery-dev.yaml
-    result: "The glossary describes it as the identifier of the point-of-sale transaction, not a person. Whether discovery's match is a false positive can only be confirmed by someone who may look at the data; the agent never sees values."
+    result: "The glossary describes it as the identifier of the point-of-sale transaction, not a person."
+  - check: "Person's confirmation on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)"
+    result: "mohamed1205 (repository owner) confirmed that transaction_id holds transaction ids, not person names, and asked for the PERSON_NAME classification to be recorded as a false positive."
   - check: bigquery-dev access rows for atlantean-land-415108.raw_pos (detect step, this run)
     result: >-
       11 principals reach the table, each with write or admin (both include read). Through the dataset's default
@@ -34,22 +36,28 @@ evidence:
   - check: dags/sql/pos_branch_margin_daily/process_dates.sql and pipelines/pos-branch-margin-daily/pipeline.yaml:59
     result: "The pipeline (runs as dsc-poc-composer@) reads transaction_id from this table; it is the merge key of stg_pos.pos_transactions. A tag without fine-grained read for it would fail the pipeline."
 risk:
-  level: medium
+  level: low
   why: >-
-    Rated from discovery's classification (personal, moderate): if the column does hold names, anyone who can
-    read raw_pos reads them, including every holder of the project's Editor or Owner role through the default
-    grants. The metadata points to a transaction id, which would make the real risk low; that is not confirmed.
+    A person confirmed the column holds transaction ids, not person names, so discovery's PERSON_NAME classification
+    is a false positive and the column holds no personal data. Who reads raw_pos is reviewed in the access findings
+    (governance/findings/bigquery-dev/, #94).
 proposal: protect
+decision: ignore
 remediation:
   summary: >-
-    First confirm the classification. If the column holds person names, tag it ("Person names") after giving
-    fine-grained read to the pipeline; if it doesn't, don't tag it, and say so on this PR.
+    Nothing to apply: the classification is a false positive, so the column is not tagged. Its glossary entry is
+    back to internal (finding bbb9c382).
   manual_steps:
-    - "Confirm the classification: someone who may look at the data checks whether atlantean-land-415108.raw_pos.pos_transactions.transaction_id holds anything but transaction ids. If it doesn't, stop here and comment @claude on this PR that it is a false positive, with the reason."
-    - "If it does hold names: check for a personal-data taxonomy (gcloud data-catalog taxonomies list --location=us --project=atlantean-land-415108); if there is none, create it and a tag: gcloud data-catalog taxonomies create --location=us --project=atlantean-land-415108 --display-name=\"Personal data\" --activated-policy-types=FINE_GRAINED_ACCESS_CONTROL, then gcloud data-catalog taxonomies policy-tags create --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --display-name=\"Person names\""
-    - "Before attaching it, give fine-grained read to serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (the pipeline) and the people the data owner names: gcloud data-catalog taxonomies policy-tags add-iam-policy-binding <tag id> --taxonomy=<taxonomy id> --location=us --project=atlantean-land-415108 --member=<principal> --role=roles/datacatalog.categoryFineGrainedReader"
-    - "Attach the tag: bq show --schema --format=prettyjson atlantean-land-415108:raw_pos.pos_transactions > schema.json; add to transaction_id \"policyTags\": {\"names\": [\"projects/atlantean-land-415108/locations/us/taxonomies/<taxonomy id>/policyTags/<tag id>\"]}; bq update atlantean-land-415108:raw_pos.pos_transactions schema.json"
-    - "Make the tag survive a rebuild with a Pipeline request for pos-branch-margin-daily (bigquery_tables/raw_pos/pos_transactions.sql or its deployment)."
-  next_step: "Confirm the classification before anything else."
+    - "Optional, a person's decision: tune discovery's inspection in the scan configuration (Sensitive Data Protection → Discovery → Scan configurations → the project's configuration) so it stops matching transaction ids as PERSON_NAME. Until discovery stops classifying the column, the daily detect step keeps listing it, and after this PR is merged, later runs remind about it."
+  next_step: "None required."
 alternatives:
-  - "If it is a false positive, comment @claude on this PR saying so; the agent records it and puts the glossary entry back (finding bbb9c382). Tuning discovery's inspection so it stops matching transaction ids is a person's decision in the scan configuration."
+  - "If the column ever starts holding person names, comment @claude on a governance PR about it, and protect it with a policy tag (\"Person names\") after giving fine-grained read to the pipeline."
+history:
+  - at: "2026-12-16T11:00:21Z"
+    note: >-
+      mohamed1205 confirmed on PR #106 (https://github.com/mohamed1205/dev_agent/pull/106#issuecomment-7768199182)
+      that the column holds transaction ids, not person names. The entry below said only someone who may look at the
+      data could confirm it; that person has now. Decision: ignore (false positive); risk lowered from medium to low.
+    replaced:
+      - check: governance/glossary/bigquery-dev.yaml
+        result: "The glossary describes it as the identifier of the point-of-sale transaction, not a person. Whether discovery's match is a false positive can only be confirmed by someone who may look at the data; the agent never sees values."
