@@ -1,0 +1,106 @@
+id: 2e87b2a0
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-16T09:36:12Z"
+summary: >-
+  Three service accounts hold the Editor role (roles/editor) on the whole project atlantean-land-415108. That role
+  has no file permissions of its own, but the bucket gs://atlantean-land-415108-dev-data has default grants that make
+  every project editor an owner of the bucket and of its files, so this one project-wide binding gives admin on the
+  bucket to 3 principals (the Compute Engine default service account, the App Engine default service account, and
+  Google's own APIs service agent) on 1 bucket. The Google service agent is kept: it's Google's, and removing its
+  Editor role breaks Google services.
+subject:
+  account: atlantean-land-415108
+  cause: "account: project atlantean-land-415108 role roles/editor"
+  rows:
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: e9787e20
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 93
+    - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: 27d10528
+      risk: low
+      proposal: keep
+      keep_reason: platform_agent
+      state: decided
+      pr: 93
+    - principal: serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: b75f3a68
+      risk: medium
+      proposal: revoke
+      state: decided
+      pr: 93
+evidence:
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy, from the detect step)
+    result: >-
+      roles/editor on project atlantean-land-415108 is held by exactly these three service accounts, with no
+      condition. The role's permissions include no storage.objects.* permission; its storage permissions are
+      bucket create/delete/list, folders, and storage.hmacKeys.create/delete/get/list/update.
+  - check: .agent-tmp/governance/raw/instances/gcs-dev/access.json (gcloud storage buckets get-iam-policy, from the detect step)
+    result: >-
+      The bucket grants roles/storage.legacyBucketOwner and roles/storage.legacyObjectOwner to
+      projectEditor:atlantean-land-415108 (every holder of roles/editor), which is what turns this binding into admin
+      on the bucket and its files. No allUsers or allAuthenticatedUsers. Uniform bucket-level access is on, so no
+      object ACLs apply.
+  - check: pa logs gcs-dev, cloudresourcemanager SetIamPolicy on the project, last 30 days (run "2026-12-16")
+    result: >-
+      No event in the window adds roles/editor for any of the three, so who granted it and when is older than 30 days
+      and not known from these logs. The events in the window are by moustaf40m@gmail.com with an empty policy delta
+      ("2026-12-05T13:08:18Z" to "2026-12-11T15:44:17Z") and one by service-agent-manager@system.gserviceaccount.com
+      adding roles/dataplex.serviceAgent to the Dataplex service agent ("2026-12-05T13:41:53Z").
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: >-
+      Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/. The pipeline spec
+      pipelines/pos-branch-margin-daily/pipeline.yaml reads retail/ and writes finance/daily_branch_margin/ and
+      exports/stock_alerts/, running as dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (in the baseline).
+  - check: Grep of the repo for the Compute Engine and App Engine default service accounts (in PR 93)
+    result: No pipeline spec, DAG or config in the repo names either of them.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/unused.json
+    result: Empty; there is no unused-permission signal for these accounts either way.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: >-
+      The scanner (last profiled "2026-12-13T16:04:39Z") profiles BigQuery tables only and has no profile of this
+      bucket, so whether it holds personal or confidential data is not checked.
+  - check: gcloud storage buckets describe gs://atlantean-land-415108-dev-data (in PR 93)
+    result: refused; public_access_prevention is not checked.
+  - check: pa host pr view 93
+    result: >-
+      PR #93 (the first baseline, which proposed revoking these rows one by one) was merged "2026-12-14T17:23:47Z"
+      with no comments: no decision or approval was recorded for these rows, and the revoke steps are waiting for a person.
+risk:
+  level: high
+  why: >-
+    The Compute Engine default service account gets admin (read, write, delete) on every file of the bucket from this
+    binding; every VM, GKE node or other workload created without its own service account runs as it (high). The App
+    Engine default service account gets the same; App Engine apps and 1st gen Cloud Functions without their own
+    service account run as it (medium). The Google APIs service agent is Google-managed, nobody can sign in or hold a
+    key for it (low, kept). The bucket holds finance/ and pos/ data; whether that's personal data is not checked.
+    Editors can also create storage HMAC keys for other service accounts in the project, a path to the bucket that
+    doesn't go through its grants.
+proposal: revoke
+remediation:
+  summary: >-
+    Remove roles/editor from the Compute Engine and App Engine default service accounts, after checking nothing
+    runs as them that needs it; give any workload that needs the bucket its own service account with a narrow bucket
+    role. Leave the Google APIs service agent's roles/editor in place (Google says removing it breaks managed instance
+    groups and other services); its bucket access goes with the bucket's default editor grants (finding 90104f3b).
+  manual_steps:
+    - "Find what runs as the Compute Engine default account: gcloud compute instances list --project atlantean-land-415108 --format='table(name,serviceAccounts[].email)' (and check Dataflow, Dataproc and GKE node pools the same way)."
+    - "Find what runs as the App Engine default account: gcloud app services list --project atlantean-land-415108 and gcloud functions list --project atlantean-land-415108 --format='table(name,serviceAccountEmail)'"
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor"
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com --role=roles/editor"
+    - "Do not remove roles/editor from serviceAccount:537298433453@cloudservices.gserviceaccount.com (kept; see finding 90104f3b for its bucket access)."
+    - "The Compute Engine default account keeps admin on the bucket through roles/storage.admin until finding 8d26b8a0's step is run too."
+    - "If a workload needs the bucket, grant the narrowest role on the bucket only, e.g. gcloud storage buckets add-iam-policy-binding gs://atlantean-land-415108-dev-data --member=serviceAccount:<its own service account> --role=roles/storage.objectViewer"
+  next_step: A person runs the steps; the next daily run checks that the access is gone.
+alternatives:
+  - 'To keep this access, comment on the PR: "@claude this access is approved: <reason>" (naming the principals to approve only some of them). The agent then adds each approved row to governance/access/gcs-dev.yaml with a link to your comment.'
+  - 'The Google APIs service agent (537298433453@cloudservices.gserviceaccount.com) is proposed for keeping, but it is approved only by such a comment, never by merging.'

@@ -1,0 +1,66 @@
+id: 8d26b8a0
+kind: existing_access
+group: gcs-dev
+created_at: "2026-12-16T09:36:12Z"
+summary: >-
+  The Compute Engine default service account holds Storage Admin (roles/storage.admin) on the whole project
+  atlantean-land-415108, which gives full control of every bucket in the project and its files. Here it reaches 1
+  principal on 1 bucket: admin on gs://atlantean-land-415108-dev-data for
+  537298433453-compute@developer.gserviceaccount.com, the account any VM or workload created without its own service
+  account runs as.
+subject:
+  account: atlantean-land-415108
+  cause: "account: project atlantean-land-415108 role roles/storage.admin"
+  rows:
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: gs://atlantean-land-415108-dev-data
+      access: admin
+      fid: e9787e20
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 93
+evidence:
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/snapshot.json (project IAM policy, from the detect step)
+    result: >-
+      roles/storage.admin on project atlantean-land-415108, with no condition, is held by this account and by
+      dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com (the pipeline's account, whose access is in the
+      baseline). The role includes storage.objects.get, create, delete, update and setIamPolicy, on every bucket in
+      the project. The account also holds roles/editor (finding 2e87b2a0).
+  - check: pa logs gcs-dev, cloudresourcemanager SetIamPolicy on the project, last 30 days (run "2026-12-16")
+    result: >-
+      No event in the window adds roles/storage.admin for this account, so who granted it and when is older than 30
+      days and not known from these logs.
+  - check: gcloud storage ls gs://atlantean-land-415108-dev-data/ (names only)
+    result: Top-level prefixes agent-test/, demo/, exports/, finance/, pos/, retail/.
+  - check: Grep of the repo for this service account (in PR 93)
+    result: >-
+      No pipeline spec, DAG or config in the repo names it. The only pipeline here runs as
+      dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com.
+  - check: .agent-tmp/governance/raw/accounts/gcp/atlantean-land-415108/unused.json
+    result: Empty; there is no unused-permission signal for this account either way.
+  - check: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+    result: The scanner has no profile of this bucket, so whether it holds personal or confidential data is not checked.
+  - check: pa host pr view 93
+    result: >-
+      PR #93 proposed revoking this row (as finding e9787e20) and was merged "2026-12-14T17:23:47Z" with no comments;
+      the revoke steps are waiting for a person.
+risk:
+  level: high
+  why: >-
+    Full control (read, write, delete, change file permissions) of every bucket in the project, granted directly at
+    project level to the default service account that any VM, GKE node or other workload without its own account runs
+    as. Nothing in this repo needs it. Whether the bucket holds personal data is not checked.
+proposal: revoke
+remediation:
+  summary: >-
+    Remove roles/storage.admin from the Compute Engine default service account, after checking nothing that runs as
+    it needs it. Only this member is removed: dsc-poc-composer keeps its approved roles/storage.admin.
+  manual_steps:
+    - "Find what runs as this account first: gcloud compute instances list --project atlantean-land-415108 --format='table(name,serviceAccounts[].email)' (and check Dataflow, Dataproc and GKE node pools the same way)."
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/storage.admin"
+    - "The account keeps admin on the bucket through roles/editor and the bucket's default editor grants until finding 2e87b2a0's or 90104f3b's steps are run too."
+    - "If a workload needs the bucket, give it its own service account with the narrowest bucket role, e.g. gcloud storage buckets add-iam-policy-binding gs://atlantean-land-415108-dev-data --member=serviceAccount:<its own service account> --role=roles/storage.objectViewer"
+  next_step: A person runs the steps; the next daily run checks that the access is gone.
+alternatives:
+  - 'To keep this access, comment on the PR: "@claude this access is approved: <reason>". The agent then adds it to governance/access/gcs-dev.yaml with a link to your comment.'
