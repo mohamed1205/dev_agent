@@ -1,0 +1,177 @@
+id: 1fb15446
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-16T09:34:11Z"
+summary: >-
+  One project-wide role binding, Editor (roles/editor) on project atlantean-land-415108, gives 3 service accounts write on all
+  4 reviewed datasets (dev_raw, raw_pos, stg_pos and sales; 12 rows). Editor is a general project role, but it carries
+  BigQuery write permissions, so everything that holds it can change these tables, three of which hold personal data. Two of
+  the accounts are Google's default Compute Engine and App Engine accounts, which nothing in the repo uses: proposed for
+  revoking. The third is Google's own APIs service agent: proposed for keeping. All 12 rows were in the merged PR #94.
+subject:
+  cause: "account: project atlantean-land-415108 role roles/editor"
+  rows:
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: atlantean-land-415108.dev_raw
+      access: write
+      fid: cddf9863
+      risk: medium
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+      resource: atlantean-land-415108.dev_raw
+      access: write
+      fid: a1ade40f
+      risk: medium
+      proposal: keep
+      keep_reason: platform_agent
+      state: decided
+      pr: 94
+      note: >-
+        The per-row finding a1ade40f proposed revoking the dataset path only; the detect step now marks this account as a
+        platform service agent, so this finding proposes keeping it.
+    - principal: serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com
+      resource: atlantean-land-415108.dev_raw
+      access: write
+      fid: 57bcbaca
+      risk: medium
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: atlantean-land-415108.raw_pos
+      access: write
+      fid: 9fdbca35
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+      resource: atlantean-land-415108.raw_pos
+      access: write
+      fid: 0e55139f
+      risk: high
+      proposal: keep
+      keep_reason: platform_agent
+      state: decided
+      pr: 94
+      note: >-
+        The per-row finding 0e55139f proposed revoking the dataset path only; the detect step now marks this account as a
+        platform service agent, so this finding proposes keeping it.
+    - principal: serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com
+      resource: atlantean-land-415108.raw_pos
+      access: write
+      fid: c713a897
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: atlantean-land-415108.sales
+      access: write
+      fid: 4bd3d8f9
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+      resource: atlantean-land-415108.sales
+      access: write
+      fid: 4e9b2536
+      risk: high
+      proposal: keep
+      keep_reason: platform_agent
+      state: decided
+      pr: 94
+      note: >-
+        The per-row finding 4e9b2536 proposed revoking the dataset path only; the detect step now marks this account as a
+        platform service agent, so this finding proposes keeping it.
+    - principal: serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com
+      resource: atlantean-land-415108.sales
+      access: write
+      fid: 2b264196
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453-compute@developer.gserviceaccount.com
+      resource: atlantean-land-415108.stg_pos
+      access: write
+      fid: f9f64d39
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:537298433453@cloudservices.gserviceaccount.com
+      resource: atlantean-land-415108.stg_pos
+      access: write
+      fid: 17aacf78
+      risk: high
+      proposal: keep
+      keep_reason: platform_agent
+      state: decided
+      pr: 94
+      note: >-
+        The per-row finding 17aacf78 proposed revoking the dataset path only; the detect step now marks this account as a
+        platform service agent, so this finding proposes keeping it.
+    - principal: serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com
+      resource: atlantean-land-415108.stg_pos
+      access: write
+      fid: 0ab927a2
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, grouped by cause)
+    result: >-
+      roles/editor on the project reaches 3 principals and 4 datasets (12 rows, all write). Every row has a second path too: the
+      datasets' default WRITER entry for special:projectWriters, which means every Editor (finding 9465ed8a). The detect step
+      marks 537298433453@cloudservices as a platform service agent (keep). All 12 rows are "decided" in PR #94, merged at
+      "2026-12-14T17:23:51Z".
+  - check: bq show --format=json for each dataset (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      Each dataset's access list has READER special:projectReaders, WRITER special:projectWriters, OWNER special:projectOwners,
+      WRITER maint-deploy@ and OWNER user:moustaf40m@gmail.com. None names these three accounts: their access is inherited.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the rows' holds
+    result: >-
+      Personal data (PERSON_NAME, PHONE_NUMBER; sensitivity personal, risk moderate) in raw_pos.inventory,
+      raw_pos.pos_transactions, stg_pos.inventory, stg_pos.pos_transactions, sales.daily_branch_margin and
+      sales.stock_cover_alerts; none public, none a sample store. dev_raw: no holds in this run's input (whether the scanner
+      profiles dev_raw is not checked).
+  - check: bq show --schema --format=json for the datasets' tables (detect step's raw/instances/bigquery-dev/schema.json)
+    result: No column in the four datasets carries a policy tag, so nothing narrows access to the personal columns.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20 (run of "2026-12-14T17:03:14Z")
+    result: >-
+      No event in the window adds roles/editor for these accounts: the bindings are older than "2026-11-14T00:00:00Z", or came
+      from one of the events by moustaf40m@gmail.com between "2026-12-05T13:08:18Z" and "2026-12-11T15:44:17Z" whose policyDelta
+      was empty. Google gives the Compute Engine and App Engine default accounts Editor automatically when those APIs are set up
+      (unless an organization policy turns that off), and gives the Google APIs service agent Editor when the project is created.
+  - check: conventions.yaml layers and pipelines/*/pipeline.yaml
+    result: >-
+      raw_pos is raw, stg_pos staging, sales gold; dev_raw doesn't follow the raw_<domain> or stg_<domain> patterns, so the
+      detect step counts it as gold (a person should confirm). No pipeline spec names any of the three accounts; the only
+      pipeline, pos-branch-margin-daily, runs as dsc-poc-composer@.
+risk:
+  level: high
+  why: >-
+    Write on gold is high by the BigQuery guide, and the raw, staging and gold datasets hold personal data (names, phone
+    numbers): anything running as the Compute Engine or App Engine default accounts can overwrite or delete those tables, and
+    nothing in the repo needs it to. The dev_raw rows are medium (a default, inherited path; no personal data reported).
+proposal: revoke
+remediation:
+  summary: >-
+    Remove the two default accounts from the Editor binding; leave the Google APIs service agent in it. Removing the whole
+    binding is not proposed: the service agent needs Editor for Google services in the project. Because the datasets'
+    projectWriters entry (finding 9465ed8a) gives the same write to every Editor, revoke that too, or the rows only move to it.
+  manual_steps:
+    - "Check nothing needs it: confirm no VM, Dataflow worker or other workload running as 537298433453-compute@developer.gserviceaccount.com or atlantean-land-415108@appspot.gserviceaccount.com writes to dev_raw, raw_pos, stg_pos or sales, and list what else they do with Editor."
+    - "Give those workloads narrower roles of their own first (better, run them as a dedicated service account)."
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:537298433453-compute@developer.gserviceaccount.com --role=roles/editor"
+    - "gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:atlantean-land-415108@appspot.gserviceaccount.com --role=roles/editor"
+    - "What they lose: Editor on the whole project (Compute Engine, Cloud Storage and every other service), not only BigQuery."
+    - "Leave serviceAccount:537298433453@cloudservices.gserviceaccount.com in roles/editor: it is Google's own service agent, and it needs no other grant. Approve its rows with a comment (see alternatives)."
+alternatives:
+  - "To keep any of it, comment on PR #94 or this PR: @claude this access is approved: <reason>, naming the principals or datasets you mean (for example the Google APIs service agent 537298433453@cloudservices). The agent then adds those rows to governance/access/bigquery-dev.yaml with a link to your comment."
+  - "Remove only the projectWriters entries (finding 9465ed8a) if the two default accounts must keep Editor for other reasons; they still write through the Editor role itself, so their rows stay."
