@@ -2,7 +2,7 @@ id: 3d978c3b
 kind: rule_unmet
 group: rules
 created_at: "2026-12-14T17:14:34Z"
-summary: The gold table sales.daily_branch_margin has a live contact_phone column that no file in the repo defines or writes, and the scanner found phone numbers in the table
+summary: The gold table sales.daily_branch_margin has a live contact_phone column that no file in the repo defines or writes, and the scanner found phone numbers in that column
 subject:
   rule: customer-phone-not-in-gold-or-exports
   pipeline: pos-branch-margin-daily
@@ -14,8 +14,8 @@ evidence:
     result: Neither defines contact_phone; no file in the repo names it (searched every file outside .agent-tmp/).
   - check: dags/sql/pos_branch_margin_daily/process_dates.sql:334
     result: The pipeline's margin MERGE never selects customer_phone or contact_phone (columns at lines 408-410); the exports list their columns (lines 472 and 487) without either. The pipeline's code doesn't put the phone in gold or in the exports.
-  - check: sdp-dev table profile of atlantean-land-415108.sales.daily_branch_margin (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
-    result: "Names PHONE_NUMBER and PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-10T16:36:55.762390Z\". Column profiles weren't read this run, so which column holds them is not checked."
+  - check: sdp-dev column profiles of atlantean-land-415108.sales.daily_branch_margin (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "contact_phone: PHONE_NUMBER, sensitivity personal, risk moderate, profiled \"2026-12-10T16:36:55.762390Z\". The phone numbers are in contact_phone, the column the repo doesn't define. (branch_code is classified PERSON_NAME too; no rule forbids that type, so this finding doesn't cover it.)"
   - check: "pa logs bigquery-dev --filter 'logName:\"cloudaudit.googleapis.com%2Factivity\" AND protoPayload.serviceName=\"bigquery.googleapis.com\" AND protoPayload.resourceName:\"tables/daily_branch_margin\"' --since 30d --limit 20"
     result: "Two events: a Query job by maint-deploy@atlantean-land-415108.iam.gserviceaccount.com at \"2026-11-28T16:25:14.400491Z\" (likely the create migration), and an InsertJob by a user account at \"2026-12-05T14:31:27.919556Z\". No UpdateTable or PatchTable events. The events don't say which job added contact_phone; it's not known."
   - check: s3-dev exports (macie-dev)
@@ -68,3 +68,12 @@ remediation:
     - "Ask that contact_phone be added to the repo's table definition (bigquery_tables/sales/daily_branch_margin.sql) only if the rule changes; otherwise it stays out."
 alternatives:
   - "If contact_phone holds something other than customer phone numbers (a branch's contact number, for example), say so with @claude on this PR; the rule wouldn't cover it, and the finding becomes a schema-drift and protection matter instead."
+history:
+  - at: "2026-12-16T09:41:48Z"
+    note: >-
+      Re-verified because the scanner's evidence changed. sdp-dev's column profiles were read this run and put
+      PHONE_NUMBER in contact_phone, so the column is no longer unknown. The pipeline's files, the live columns
+      and the profile date are unchanged, and the rule stays unmet.
+    replaced:
+      - check: sdp-dev table profile of atlantean-land-415108.sales.daily_branch_margin (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+        result: "Names PHONE_NUMBER and PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-10T16:36:55.762390Z\". Column profiles weren't read this run, so which column holds them is not checked."

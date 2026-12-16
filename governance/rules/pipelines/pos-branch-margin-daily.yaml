@@ -1,9 +1,9 @@
 pipeline: pos-branch-margin-daily
 files_sha256: f25a67bd19c29be2bbff28655c5fce9a66ccc80412a11712a8d409275f4016b8
 rules_sha256: c459bad2ec4a60c2521912ed57623a9034b440a30317e9648419696835054e1a
-checks_sha256: 8be3417412219edecad6d369affa1a0eed5d40f302289f6af5d5b18882d05b8e
+checks_sha256: 715ddede2daa5f862631eca067725270eba115760849c70aeafd8c07001f33ab
 schema_sha256: 9394ca2abd543597dd7f95129275b5d1f198d94b4d050130f7662c3a12d9f2ee
-verified_at: "2026-12-14T17:14:34Z"
+verified_at: "2026-12-16T09:41:48Z"
 rules:
   - rule: sale-cost-valid-product-version
     status: met
@@ -135,6 +135,7 @@ rules:
     finding: 3d978c3b
     data_classes:
       - object: atlantean-land-415108.sales.daily_branch_margin
+        column: contact_phone
         classes: [PHONE_NUMBER]
         catalog: sdp-dev
         profiled: "2026-12-10T16:36:55.762390Z"
@@ -163,12 +164,13 @@ rules:
             line: 1
             note: The definition has no contact_phone, and no file in the repo writes it; what added it is not known.
           - file: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
-            note: sdp-dev's table profile of sales.daily_branch_margin names PHONE_NUMBER (profiled 2026-12-10T16:36:55Z). Its column profiles weren't read, so which column holds it is not checked.
+            note: sdp-dev's column profile puts PHONE_NUMBER in contact_phone (profiled 2026-12-10T16:36:55Z), and the live columns carry that class too.
   - rule: customer-phone-not-in-staging
     status: unmet
     finding: c2e89111
     data_classes:
       - object: atlantean-land-415108.stg_pos.pos_transactions
+        column: customer_phone
         classes: [PHONE_NUMBER]
         catalog: sdp-dev
         profiled: "2026-12-11T13:31:15.607166Z"
@@ -193,3 +195,5 @@ rules:
           - file: pipelines/pos-branch-margin-daily/pipeline.yaml
             line: 61
             note: The spec says staging "Keeps customer_phone for customer service", which this rule now forbids.
+          - file: .agent-tmp/governance/raw/instances/sdp-dev/classification.json
+            note: sdp-dev's column profile puts PHONE_NUMBER in stg_pos.pos_transactions.customer_phone (profiled 2026-12-11T13:31:15Z).

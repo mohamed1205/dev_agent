@@ -18,8 +18,8 @@ evidence:
     result: The spec says staging "Keeps customer_phone for customer service"; it was built before this rule existed.
   - check: live columns of atlantean-land-415108.stg_pos.pos_transactions (detect step, this run)
     result: customer_phone STRING is in the live table; there is no customer_key column.
-  - check: sdp-dev table profile of atlantean-land-415108.stg_pos.pos_transactions (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
-    result: "Names PHONE_NUMBER and PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:15.607166Z\". Column profiles weren't read this run, so which column holds them is not checked."
+  - check: sdp-dev column profiles of atlantean-land-415108.stg_pos.pos_transactions (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+    result: "customer_phone: PHONE_NUMBER, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:15.607166Z\": the phone numbers are in the column the code writes as received. (branch_code and transaction_id are classified PERSON_NAME too; no rule forbids that type, so this finding doesn't cover them.)"
   - check: dataplex-dev quality checks on the pipeline's tables
     result: No check covers customer_phone or customer_key.
 risk:
@@ -95,3 +95,13 @@ remediation:
     - "Dropped columns stay recoverable through BigQuery time travel (7 days by default); decide with the data owner whether that's acceptable."
 alternatives:
   - "If staging must keep the phone for customer service, change the rule in business_logic.md (a normal PR) instead, and protect the column with a policy tag; then comment @claude on this PR to retire this finding."
+history:
+  - at: "2026-12-16T09:41:48Z"
+    note: >-
+      Re-verified because the scanner's evidence changed. sdp-dev's column profiles were read this run and put
+      PHONE_NUMBER in customer_phone, so the column is no longer unknown. The pipeline's files, the live columns
+      and the profile date are unchanged, the quality checks still cover neither customer_phone nor customer_key,
+      and the rule stays unmet.
+    replaced:
+      - check: sdp-dev table profile of atlantean-land-415108.stg_pos.pos_transactions (.agent-tmp/governance/raw/instances/sdp-dev/classification.json)
+        result: "Names PHONE_NUMBER and PERSON_NAME, sensitivity personal, risk moderate, profiled \"2026-12-11T13:31:15.607166Z\". Column profiles weren't read this run, so which column holds them is not checked."
