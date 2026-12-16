@@ -1,0 +1,81 @@
+id: 1d849aba
+kind: existing_access
+group: bigquery-dev
+created_at: "2026-12-16T09:34:11Z"
+summary: >-
+  One project-wide role binding, BigQuery Admin (roles/bigquery.admin) on project atlantean-land-415108, gives 1 principal,
+  the pipeline service account dsc-poc-composer, admin on 2 datasets this review holds back: dev_raw and sales (gold, personal
+  data). The pipeline only needs to write its own tables. Both rows were proposed for revoking in the merged PR #94 and are
+  waiting for a person to run the steps.
+subject:
+  cause: "account: project atlantean-land-415108 role roles/bigquery.admin"
+  rows:
+    - principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+      resource: atlantean-land-415108.dev_raw
+      access: admin
+      fid: 3bf725e1
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+    - principal: serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com
+      resource: atlantean-land-415108.sales
+      access: admin
+      fid: f428adb3
+      risk: high
+      proposal: revoke
+      state: decided
+      pr: 94
+evidence:
+  - check: .agent-tmp/governance/work/access-bigquery-dev.json (detect step's access rows, grouped by cause)
+    result: >-
+      The binding gives admin on atlantean-land-415108.dev_raw and atlantean-land-415108.sales (both counted as gold: admin on
+      gold). It also reaches raw_pos and stg_pos, which the baseline already approves for this account. Both rows are
+      "decided" in PR #94, merged at "2026-12-14T17:23:51Z": the revoke is agreed, not yet applied.
+  - check: bq show --format=json for each dataset (detect step's raw/instances/bigquery-dev/access.json)
+    result: >-
+      Each dataset's access list has READER special:projectReaders, WRITER special:projectWriters, OWNER special:projectOwners,
+      WRITER maint-deploy@ and OWNER user:moustaf40m@gmail.com. None names dsc-poc-composer@: the access is inherited from the
+      project role, not granted on the datasets.
+  - check: pipelines/pos-branch-margin-daily/pipeline.yaml and grep of the repo for dev_raw
+    result: >-
+      The only pipeline runs as dsc-poc-composer@ and writes raw_pos, stg_pos and sales (sales.dim_product,
+      sales.daily_branch_margin, sales.stock_cover_alerts). No pipeline names dev_raw. Its tables are created by Flyway
+      (flyway-dev), not by the pipeline.
+  - check: Sensitive data scanner (sdp-dev) classifications, from the rows' holds
+    result: >-
+      sales: personal data (PERSON_NAME, PHONE_NUMBER; sensitivity personal, risk moderate) in sales.daily_branch_margin and
+      sales.stock_cover_alerts; not public, not a sample store. dev_raw: no holds in this run's input (whether the scanner profiles
+      dev_raw is not checked).
+  - check: bq show --schema --format=json for the datasets' tables (detect step's raw/instances/bigquery-dev/schema.json)
+    result: No column in sales carries a policy tag.
+  - check: pa logs bigquery-dev, project SetIamPolicy audit events (cloudresourcemanager.googleapis.com), --since 30d --limit 20 (run of "2026-12-14T17:03:14Z")
+    result: >-
+      No event in the window adds roles/bigquery.admin for this account: it is older than "2026-11-14T00:00:00Z", or was in one
+      of the events by moustaf40m@gmail.com between "2026-12-05T13:08:18Z" and "2026-12-11T15:44:17Z" whose policyDelta was empty.
+      Who granted it is not checked.
+  - check: conventions.yaml layers
+    result: >-
+      dev_raw doesn't follow the raw_<domain> or stg_<domain> patterns, so the detect step counts it as gold; which layer it is,
+      is for a person to confirm.
+risk:
+  level: high
+  why: >-
+    Admin on gold is high by the BigQuery guide, and sales holds personal data. Admin lets the account change access lists and
+    delete datasets, far beyond the table writes the pipeline needs; a bug or a compromised DAG could do the same. Nothing in
+    the repo needs this account to reach dev_raw at all.
+proposal: revoke
+remediation:
+  summary: >-
+    Replace the project-wide BigQuery Admin binding with WRITER on the three datasets the pipeline writes and the right to run
+    jobs. Removing the one binding removes both rows; the account then has no access to dev_raw.
+  manual_steps:
+    - "For each of raw_pos, stg_pos and sales: bq show --format=prettyjson atlantean-land-415108:<dataset> > dataset.json"
+    - "Add the access entry {\"role\": \"WRITER\", \"userByEmail\": \"dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com\"} to dataset.json (WRITER is roles/bigquery.dataEditor on the dataset)."
+    - "bq update --source dataset.json atlantean-land-415108:<dataset>"
+    - "Let it run jobs: gcloud projects add-iam-policy-binding atlantean-land-415108 --member=serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com --role=roles/bigquery.jobUser"
+    - "Run pos_branch_margin_daily once in dev (LOAD DATA, the transforms, the MERGE and EXPORT DATA) and check it succeeds."
+    - "Remove the binding: gcloud projects remove-iam-policy-binding atlantean-land-415108 --member=serviceAccount:dsc-poc-composer@atlantean-land-415108.iam.gserviceaccount.com --role=roles/bigquery.admin"
+    - "What it loses: dataset creation and deletion, access-list changes, and access to datasets it isn't given (such as dev_raw). The baseline's admin entries for raw_pos and stg_pos then allow more than it has, which is fine. Do not add a dev_raw entry unless a DAG outside this repo that runs as this account uses dev_raw."
+alternatives:
+  - "To keep this access, comment on PR #94 or this PR: @claude this access is approved: <reason> (name dev_raw or sales to approve only one). The agent then adds the rows to governance/access/bigquery-dev.yaml with a link to your comment."
