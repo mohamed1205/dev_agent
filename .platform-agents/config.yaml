@@ -144,6 +144,7 @@ governance:
   remind_days: 7
   business_logic: business_logic.md
   columns_per_run: 100
+  artifact_retention_days: 30
   internal_domains:
     - gmail.com
 # The CI/CD agent (tests and deployment files, on agent PRs and after merges; no cloud identity).
