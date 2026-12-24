@@ -15,7 +15,7 @@
 instances:
   - name: composer-dev
     tool: composer
-    enabled: true
+    enabled: false
     agents: [error-triage, pipeline-builder, governance, cicd]
     account: atlantean-land-415108 # GCP project ID
     params:
